@@ -1,1 +1,147 @@
-<!DOCTYPE html><html lang=en prefix="og: http://ogp.me/ns#"><head><meta charset=utf-8><meta http-equiv=X-UA-Compatible content="IE=edge"><meta name=viewport content="width=device-width,initial-scale=1"><link rel=icon href=/favicon.ico><link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,700;1,400&display=swap" rel=stylesheet><link rel=stylesheet href=https://stackpath.bootstrapcdn.com/font-awesome/4.7.0/css/font-awesome.min.css type=text/css><link href=css/style.css rel=stylesheet><title>SeungHun Portfolio</title><meta name=description content=안녕하세요><meta property=og:title content="SeungHun Portfolio"><meta property=og:description content="Former Delta Force operative and lumberjack hobbyist"><meta property=og:url content=https://mywebsite.com><meta property=og:image content=https://mywebsite.com/img/avatar-og.png><link href=/css/about.364892fc.css rel=prefetch><link href=/js/about.cb8e641a.js rel=prefetch><link href=/css/app.3e6ec891.css rel=preload as=style><link href=/js/app.5075c51b.js rel=preload as=script><link href=/js/chunk-vendors.da034d02.js rel=preload as=script><link href=/css/app.3e6ec891.css rel=stylesheet></head><body><noscript><strong>Sorry but this portfolio doesn't work properly without JavaScript enabled. Please enable it to continue.</strong></noscript><div id=app></div><script src=/js/chunk-vendors.da034d02.js></script><script src=/js/app.5075c51b.js></script></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>양승훈 · Seunghun Yang</title>
+<meta name="description" content="한라대학교 교수 양승훈. 임베디드 AI, 영상처리, 게임 개발 포트폴리오로 들어가는 입구입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="양승훈 · Seunghun Yang">
+<meta property="og:description" content="임베디드 AI · 영상처리 · 게임 개발 — 포트폴리오 보기">
+<meta property="og:url" content="https://smhotkdg.github.io/">
+<meta property="og:image" content="https://smhotkdg.github.io/portfolio/assets/img/profile.png">
+<link rel="canonical" href="https://smhotkdg.github.io/">
+<link rel="icon" href="favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* 포트폴리오(DESIGN.md)와 같은 토큰. 차선 점선이 화면을 세로로 지나 입구 버튼으로 이어지는 구성 */
+:root {
+  --bg: #f6f7f6; --surface: #ffffff; --fg: #141a20; --muted: #59636c; --line: #dde2e2;
+  --primary: #0d5f78; --lane: #d9a900;
+  --font-sans: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0f1417; --surface: #161c20; --fg: #e6eaec; --muted: #9aa5ad; --line: #283238; --primary: #5fb7cf; --lane: #e8c13a; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font-sans); font-size: 16px; line-height: 1.7; word-break: keep-all;
+  display: flex; flex-direction: column; min-height: 100dvh;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
+
+.gate {
+  flex: 1; width: 100%; max-width: 960px; margin: 0 auto;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 32px;
+  padding-block: 48px 40px;
+}
+@media (max-width: 600px) { .gate { grid-template-columns: 28px minmax(0, 1fr); column-gap: 18px; padding-block: 32px 24px; } }
+
+/* 차선: 세로 점선이 천천히 아래로 흐름 (앞으로 달리는 느낌) */
+.lane { position: relative; }
+.lane::before {
+  content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; transform: translateX(-50%);
+  background-image: linear-gradient(to bottom, var(--lane) 0 28px, transparent 28px 52px);
+  background-size: 4px 52px; border-radius: 2px;
+  animation: drive 1.6s linear infinite;
+}
+.lane::after { /* 도로 가장자리 실선 */
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--line);
+}
+@keyframes drive { from { background-position: 0 0; } to { background-position: 0 52px; } }
+@media (prefers-reduced-motion: reduce) { .lane::before { animation: none; } }
+
+.content { display: flex; flex-direction: column; min-width: 0; }
+.addr { font-family: var(--font-mono); font-size: 13px; color: var(--muted); letter-spacing: 0.04em; margin: 0; }
+
+.who { display: flex; align-items: center; gap: 20px; margin-top: 32px; }
+.who img { width: 72px; height: 72px; border-radius: 8px; border: 1px solid var(--line); object-fit: cover; flex: none; background: var(--surface); }
+.who p { margin: 0; font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+h1 { font-size: clamp(40px, 8vw, 72px); line-height: 1.1; margin: 20px 0 0; letter-spacing: -0.02em; }
+h1 span { display: block; font-size: 0.42em; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-top: 10px; }
+.role { margin: 24px 0 0; font-size: 18px; max-width: 34em; }
+.role b { font-weight: 600; }
+
+/* 표지판: 포트폴리오 섹션으로 바로 가는 길 */
+.signs { list-style: none; margin: 56px 0 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--fg); max-width: 640px; }
+.signs a {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: baseline; gap: 16px;
+  padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none;
+}
+.signs .km { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.signs .t { font-weight: 600; }
+.signs .t small { display: block; font-weight: 400; font-size: 14px; color: var(--muted); margin-top: 2px; }
+.signs .arrow { color: var(--muted); transition: transform 0.15s, color 0.15s; }
+.signs a:hover .arrow { transform: translateX(4px); color: var(--primary); }
+.signs a:hover .t { color: var(--primary); }
+
+.enter { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600;
+  padding: 12px 20px; border-radius: 4px; border: 1px solid var(--fg);
+}
+.btn.primary { background: var(--fg); color: var(--bg); }
+.btn.primary:hover { background: var(--primary); border-color: var(--primary); }
+.btn.quiet:hover { border-color: var(--primary); color: var(--primary); }
+.btn .lang { font-family: var(--font-mono); font-size: 12px; font-weight: 500; opacity: 0.75; }
+
+footer {
+  width: 100%; max-width: 960px; margin: 0 auto; padding-block: 20px 28px;
+  display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+footer a { color: var(--muted); text-underline-offset: 3px; }
+footer a:hover { color: var(--fg); }
+footer .mail { user-select: all; }
+footer .sp { margin-left: auto; font-family: var(--font-mono); font-size: 12px; }
+@media (max-width: 600px) { footer .sp { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<main class="gate">
+  <div class="lane" aria-hidden="true"></div>
+  <div class="content">
+    <p class="addr">smhotkdg.github.io</p>
+
+    <div class="who">
+      <img src="portfolio/assets/img/profile.png" alt="양승훈 사진" width="72" height="72">
+      <p>Professor · Halla University<br>Embedded AI · Computer Vision · Games</p>
+    </div>
+
+    <h1>양승훈<span>Seunghun Yang</span></h1>
+    <p class="role"><b>한라대학교 교수.</b> 차량 영상처리 연구에서 시작해 모바일 게임 12종을 만들었고, 지금은 작은 보드 위에서 동작하는 AI를 가르칩니다.</p>
+
+    <div class="enter">
+      <a class="btn primary" href="portfolio/">포트폴리오 들어가기 <span aria-hidden="true">→</span></a>
+      <a class="btn quiet" href="portfolio/en/" hreflang="en" lang="en">View in English <span class="lang">EN</span></a>
+    </div>
+
+    <ul class="signs" aria-label="바로 가기">
+      <li><a href="portfolio/#teaching"><span class="km">2026–</span><span class="t">강의와 진행 중인 프로젝트<small>임베디드 머신러닝 · 영상처리 · TinyML</small></span><span class="arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="portfolio/#research"><span class="km">2011–21</span><span class="t">연구<small>ETRI 과제 · 도로·차량 검출 · CUDA 가속 · 균열 분석</small></span><span class="arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="portfolio/#games"><span class="km">2018–24</span><span class="t">게임 개발<small>Hoit Studio · Unity 모바일 게임 12종</small></span><span class="arrow" aria-hidden="true">→</span></a></li>
+      <li><a href="portfolio/#career"><span class="km">8y 10m</span><span class="t">경력 · 학력<small>로드텍 · Hoit Studio CTO · 플레이하드 · 한라대학교</small></span><span class="arrow" aria-hidden="true">→</span></a></li>
+    </ul>
+
+  </div>
+</main>
+<footer>
+  <a href="https://github.com/smhotkdg" target="_blank" rel="noopener">GitHub</a>
+  <a href="https://www.linkedin.com/in/seunghun-yang-a2180b120/" target="_blank" rel="noopener">LinkedIn</a>
+  <a href="http://blog.naver.com/smhotkdg" target="_blank" rel="noopener">Blog</a>
+  <span class="mail">cozy0614@gmail.com</span>
+  <span class="sp">© 2026 Seunghun Yang</span>
+</footer>
+</body>
+</html>
