@@ -28,7 +28,7 @@ const MV = [[0, "정상"], [1, "급정거"], [2, "끼어들기"]];
 const drive = async (x, a) => { for (let i = 0; i < N32; i++) { x.call("car", "at", a[i]); if (i % 8 == 0) x.go("ping", "#ffb340", 260).catch(() => {}); await x.wait(60); } };
 const peak = () => 200, showMotion = a => (q, w, h, c) => { trace(q, 44, 8, w - 44, h - 32, a, c, 200); q.fillStyle = c.mute; q.fillText("200cm", 0, 14); q.fillText("0", 0, h - 24); q.fillText("0초", 44, h - 4); q.textAlign = "right"; q.fillText("2초", w, h - 4); };
 const LABS = [
-{id:"board",t:"보드 시작",n:"앞차 거리 재고 LED 켜기",wk:"2주",lang:"ino",parts:["nucleo","minib","kit","mf"],have:["sonar"],
+{id:"board",t:"보드 시작",n:"앞차 거리 재고 LED 켜기",wk:"2주",lang:"ino",parts:["nucleo","minib","kit","jw","mf"],have:["sonar"],
  say:"Nucleo에 초음파 센서를 연결해 앞차까지 거리를 숫자로 읽습니다. 20cm보다 가까우면 빨간 LED가 켜집니다. 앞으로 할 모든 실습의 출발점입니다.",
  see:["소리가 갔다 온 시간이 거리로 바뀌는 것","숫자 하나로 LED를 켜고 끄는 판단"],
  try:"센서 선을 Trig와 Echo 바뀜으로 두고 실행해 보세요. 되돌아온 소리를 듣지 못해 0이 나옵니다.",
@@ -63,7 +63,7 @@ void loop() {
   x.line(4);if(S.sw){await x.wait(700);x.line(19);x.log("0.00","err");await x.wait(600);return;}
   await x.go("ping","#ffb340",300);await x.go("-ping","#ffb340",300);x.line(7);await x.go("i2c","#4b5fe8",350);const v=S.cm+gauss()*.3;x.line(19);await x.go("usb","#1f9d6b",400);x.log(v.toFixed(2));x.line(20);x.call("ld","set",v<20?0:-1);x.line(21);await x.wait(250);}},
 
-{id:"data",t:"데이터 모으기",n:"앞차 움직임을 직접 기록",wk:"5주",lang:"ino",parts:["nucleo","minib","kit","mf"],have:["sonar"],
+{id:"data",t:"데이터 모으기",n:"앞차 움직임을 직접 기록",wk:"5주",lang:"ino",parts:["nucleo","minib","kit","jw","mf"],have:["sonar"],
  say:"AI가 배울 문제집을 만듭니다. 상자를 앞차라고 생각하고 손으로 움직이면서 정상, 급정거, 끼어들기를 2초씩 기록해 PC에 저장합니다.",
  see:["급정거는 비탈처럼, 끼어들기는 절벽처럼 나타나는 모양","2초가 숫자 32개로 바뀌는 것"],
  try:"세 가지를 번갈아 실행해서 개수를 고르게 모아 보세요. 한쪽만 많으면 AI가 그쪽으로 치우칩니다.",
@@ -151,7 +151,7 @@ with open("model.h", "w") as f:
 print("model.h 저장")`,
  async run(x,S){const kb=S.n*(S.i8?1:4)/1024;x.line(S.i8?4:3);x.log(`가중치 ${S.n.toLocaleString()}개 변환 중`);await x.wait(700);x.line(S.i8?12:8);x.log(`model.h 가중치 ${kb.toFixed(1)}KB`);await x.wait(500);if(kb>128){x.log("올릴 수 없음: 저장 공간 128KB를 넘음","err");await x.wait(1800);return;}x.log("보드에 올리는 중","tx");await x.go("up",S.i8?"#1f9d6b":"#ff8a3d",S.i8?800:2600);x.log("올리기 완료");await x.wait(1500);}},
 
-{id:"warn",t:"앞차 경고",n:"보드가 스스로 판단",wk:"6~7주",lang:"ino",parts:["nucleo","minib","kit","mf","oled"],have:["sonar"],
+{id:"warn",t:"앞차 경고",n:"보드가 스스로 판단",wk:"6~7주",lang:"ino",parts:["nucleo","minib","kit","jw","mf","oled"],have:["sonar"],
  say:"학습한 모델을 보드에 넣었습니다. 이제 PC 도움 없이 보드가 2초마다 앞차의 움직임을 보고 정상, 급정거, 끼어들기를 화면과 색으로 알려 줍니다.",
  see:["거리 32개가 확률 3개로 줄어드는 과정","가장 큰 확률이 화면 글자와 LED 색이 되는 것"],
  try:"측정 흔들림을 크게 해 보세요. 확률이 낮아지고 가끔 틀립니다. 그래서 여러 상황의 데이터가 필요합니다.",
@@ -260,7 +260,7 @@ while True:
     print(name, round(score, 2))`,
  async run(x,S){const sp=LABS[7].spec(LABS[7].wave(S.s));x.line(6);for(let i=1;i<=8;i++){if(S.s!="quiet"&&i%2)x.go("see","#ff8a3d",500).catch(()=>{});LABS[7].show(x,sp,i/8);await x.wait(220);}x.line(8);await x.wait(350);x.line(9);await x.wait(400);x.line(10);const best=sp.map(c=>c.indexOf(Math.max(...c))),z=sp.flat(),loud=Math.max(...z);const on=best.filter((b,i)=>sp[i][b]>.5),mean=on.reduce((a,b)=>a+b,0)/(on.length||1),sd=Math.sqrt(on.reduce((a,b)=>a+(b-mean)**2,0)/(on.length||1));x.log(loud<.5?"조용함":mean>24&&sd>4?"사이렌":sd<2.6&&mean>11?"경적":"말소리");await x.wait(1000);}},
 
-{id:"adas",t:"ADAS 박스",n:"눈과 거리 감각을 하나로",wk:"14주",lang:"ino",parts:["nucleo","minib","sd","adp5","jcap","power","kit","mf","cardA4","oled","jetson","cam"],have:["sonar"],
+{id:"adas",t:"ADAS 박스",n:"눈과 거리 감각을 하나로",wk:"14주",lang:"ino",parts:["nucleo","minib","sd","adp5","jcap","power","kit","jw","mf","cardA4","oled","jetson","cam"],have:["sonar"],
  say:"지금까지 만든 두 모델을 합칩니다. Jetson은 카메라로 표지판을 알아보고 번호를 USB로 보냅니다. Nucleo는 초음파로 앞차를 살피면서 더 위험한 쪽을 골라 화면과 LED로 알립니다.",
  see:["두 컴퓨터가 일을 나누고 숫자 하나로 소통하는 것","여러 결과가 겹칠 때 위험한 것부터 알리는 규칙"],
  try:"직진 표지판을 보여 주면서 앞차를 급정거시켜 보세요. 표지판은 괜찮아도 급정거 경고가 먼저 나옵니다.",

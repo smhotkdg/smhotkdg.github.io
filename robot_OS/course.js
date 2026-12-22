@@ -206,7 +206,7 @@ ros2 launch ros_deep_learning detectnet.ros2.launch \\
   input:=csi://0 output:=display://0`,
  async run(x,S){if(x.m.ok){await x.wait(1500);return;}x.call("jt","pw",1);x.line(1);for(const k of["stop","30","go"]){x.call("sg","set",k);await x.go("see","#4b5fe8",350);}x.log(`사진 ${S.n}장 준비됨`);x.line(2);for(let i=1;i<=10;i++){LABS[6].idle(x,S,i/10);if(i%2==0)x.log(`${Math.round(S.e*i/10)}번째  틀린 정도 ${LABS[6].cur(S.e*i/10,S.n).toFixed(2)}`);await x.wait(330);}x.line(6);x.log("ssd-mobilenet.onnx 만듦");await x.wait(700);x.line(9);x.log("우리 모델로 인식 시작");x.call("sg","set","30");await x.go("csi","#ff8a3d",400);scene2(x,"우리 모델의 인식 화면",{sign:"30",boxes:[sbox("30",.91)],cap:"이제 30도 찾음"},[["3종","정지, 30, 직진"],["약 "+Math.round(S.n*S.e/4.77/60)+"분","실제로는 이만큼 걸림"]]);await x.go("hdmi","#1f9d6b",400);x.m.ok=1;}},
 
-{id:"judge",t:"판단 노드",n:"한 장만 보고 믿지 않기",wk:"13주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["nucleo","minib","kit","mf","sd","adp5","jcap","screen","km","hdmi","power","cardA4","oled","jetson","cam","relay"],
+{id:"judge",t:"판단 노드",n:"한 장만 보고 믿지 않기",wk:"13주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["nucleo","minib","kit","jw","mf","sd","adp5","jcap","screen","km","hdmi","power","cardA4","oled","jetson","cam","relay"],
  say:"AI는 가끔 한두 장을 틀립니다. 같은 결과가 여러 장 이어질 때만 믿으면 릴레이가 딸깍거리지 않습니다. 결정은 USB로 Nucleo에 보내 릴레이와 LED, OLED 화면을 움직입니다.",
  see:["위쪽 줄의 들쭉날쭉한 인식과 아래쪽 줄의 차분한 결정","많이 확인할수록 정확하지만 반응이 늦어지는 것"],
  try:"확인할 장수를 1로 줄여 보세요. 틀린 한 장에도 바로 반응해서 릴레이가 계속 딸깍거립니다.",
@@ -242,7 +242,7 @@ rclpy.spin(Judge())`,
   for(let j=0;j<4;j++){const t=Math.floor(m.i/40)%2?"g":"r";if(m.i%40==0)x.call("li","set",t);m.i++;const v=Math.random()*100<S.p?(t=="r"?"g":"r"):t;m.c=v==m.last?m.c+1:1;m.last=v;let ch=false;if(m.c>=S.n&&v!=m.st){m.st=v;m.sw++;ch=true;}m.tr.push(t);m.raw.push(v);m.dec.push(m.st);if(m.raw.length>80){m.tr.shift();m.raw.shift();m.dec.shift();}
    if(ch){x.line(20);x.go("usb",v=="r"?"#e5484d":"#1f9d6b",300).catch(()=>{});react(x,v=="r");x.log(`결정: ${LC[v][0]}`,v=="r"?"err":"");}else x.line(15);LABS[7].idle(x,S,m);await x.wait(70);}}},
 
-{id:"final",t:"AI 카메라",n:"보고, 알아보고, 반응하기",wk:"14주",lang:"sh",parts:["sd","adp5","screen","km","hdmi","jcap","power","nucleo","minib","kit","mf","cardA4","oled","jetson","cam","relay"],
+{id:"final",t:"AI 카메라",n:"보고, 알아보고, 반응하기",wk:"14주",lang:"sh",parts:["sd","adp5","screen","km","hdmi","jcap","power","nucleo","minib","kit","jw","mf","cardA4","oled","jetson","cam","relay"],
  say:"카메라, 인식, 색 판별, 판단, 제어 노드를 launch 파일 하나로 한꺼번에 켭니다. 빨간불이나 정지 표지판이 보이면 릴레이로 모터 전원을 끊고, LED와 화면으로 알립니다.",
  see:["노드 다섯 개가 토픽으로 이어달리기하는 모습","명령 한 줄로 전체가 켜지는 것"],
  try:"초록불과 정지 표지판을 함께 보여 주세요. 둘 중 하나라도 멈춤이면 멈추는 규칙을 확인할 수 있습니다.",
