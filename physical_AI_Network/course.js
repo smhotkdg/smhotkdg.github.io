@@ -1,0 +1,265 @@
+/* 피지컬 AI 네트워크: 실습 데이터와 3D 배치 */
+const COURSE = { id: "physical", title: "피지컬 AI 네트워크", grade: "4학년, 주 3시간", note: "신호 속도는 천천히 보이게 늦췄고, CAN 파형에서 비트 스터핑은 생략했습니다. COM 번호는 예시입니다.", pins: "D4, D7, D12는 이 사이트에서 정한 예시 핀입니다. 수업용 CubeIDE 프로젝트와 맞춰 주세요.",
+  parts: ["nucleo", "minib", "usb485", "max485", "usb232", "usbcan", "cantx", "sensor", "wago", "servo", "logic", "jumper", "bread", "led", "r120", "pot", "lan", "tool"], shared: [],
+  first: { uart: ["PC가 보낼 글자", "uart", "LED"], rs232: ["케이블 끝의 전압", "rs232", "HELLO"], rs485: ["버스선의 A와 B", "diff", "1:HI"] } };
+const hx = (n, w = 2) => n.toString(16).toUpperCase().padStart(w, "0");
+const crc16 = b => { let c = 0xFFFF; for (const x of b) { c ^= x; for (let i = 0; i < 8; i++) c = c & 1 ? (c >> 1) ^ 0xA001 : c >> 1; } return [c & 255, c >> 8]; };
+const w16 = n => [n >> 8 & 255, n & 255];
+const mb = (...b) => { b = b.flat(); return [...b, ...crc16(b)]; };
+const H = b => b.map(x => hx(x)).join(" ");
+const enc = s => [...new TextEncoder().encode(s)];
+const reqF = (b, a, n) => [[H(b.slice(0,1)),"장비 주소"],[H(b.slice(1,2)),b[1]==4?"입력값 읽기":"저장값 읽기"],[H(b.slice(2,4)),"시작 번호 "+a],[H(b.slice(4,6)),n+"개"],[H(b.slice(6)),"CRC 검사값"]];
+const canF = (id, d, m) => [["0x"+hx(id,3),m],[d.length+"","데이터 길이"],[H(d),"데이터"]];
+
+/* 각 실습: c = 조작 도구, code = Python, run = 실행 순서. x.line(n)은 코드 n번째 줄을 강조합니다. */
+const LABS = [
+{id:"uart",t:"UART",n:"PC로 LED 켜기",wk:"2~3주",parts:["nucleo","minib","led","bread","jumper"],
+ say:"USB 케이블 하나로 PC와 보드가 글자를 주고받습니다. PC가 LED ON을 보내면 Nucleo가 알아듣고 LED를 켠 뒤 OK라고 답합니다.",
+ see:["글자 한 개가 0과 1의 파형으로 바뀌는 모습","양쪽 속도가 다르면 글자가 깨지는 이유"],
+ try:"보드 속도를 9600으로 바꾸고 실행해 보세요. PC는 115200으로 말하므로 보드가 알아듣지 못합니다.",
+ wire:[["PC USB","Nucleo USB","Mini-B 케이블"],["Nucleo D4 (PB5)","LED 긴 다리","220Ω 저항을 거침"],["Nucleo GND","LED 짧은 다리","점퍼선"]],
+ warn:"케이블이 충전 전용이면 전원은 켜져도 COM 포트가 보이지 않습니다.",
+ c:[{k:"baud",l:"보드 속도",o:[[115200,"115200"],[9600,"9600"]],v:115200}],
+ code:()=>`import serial, time
+
+ser = serial.Serial("COM5", 115200, timeout=1)
+time.sleep(2)
+while True:
+    for cmd in (b"LED ON\\n", b"LED OFF\\n"):
+        ser.write(cmd)
+        reply = ser.readline()
+        print(reply)
+        time.sleep(1)`,
+ async run(x,S){ if(x.first){x.line(3);x.log("COM5 연결됨 (115200bps)");await x.wait(500);}
+  for(const on of [true,false]){const cmd=on?"LED ON":"LED OFF";x.line(7);x.log("보냄  "+cmd,"tx");x.sig("PC가 보낸 글자","uart",enc(cmd),[...cmd].slice(0,7).map(c=>[hx(c.charCodeAt(0)),c==" "?"빈칸":c]));
+   await x.go("usb","#4b5fe8");
+   if(S.baud==115200){x.led(on);x.line(8);x.sig("보드가 보낸 대답","uart",enc("OK"),[["4F","O"],["4B","K"]]);await x.go("-usb","#1f9d6b");x.line(9);x.log("b'OK\\n'");}
+   else{x.line(8);await x.wait(900);x.line(9);x.log("b''   보드가 알아듣지 못함 (속도 불일치)","err");}
+   x.line(10);await x.wait(900);} } },
+
+{id:"rs232",t:"RS-232",n:"보낸 글자 되받기",wk:"4주",parts:["usb232","jumper"],
+ say:"보드 없이 케이블만으로 하는 실습입니다. 2번 핀(받기)과 3번 핀(보내기)을 점퍼선으로 이으면 내가 보낸 글자가 그대로 돌아옵니다.",
+ see:["0과 1이 +와 -를 오가는 큰 전압으로 바뀌는 모습","보내는 선과 받는 선이 따로 있다는 것"],
+ try:"점퍼선을 빼고 실행해 보세요. 보내기는 되지만 돌아오는 글자가 없습니다.",
+ wire:[["PC USB","USB-RS232 케이블","드라이버 설치 확인"],["DB9 3번 핀 (TXD)","DB9 2번 핀 (RXD)","점퍼선 한 가닥"]],
+ warn:"RS-232의 전압은 보드가 견디는 전압보다 큽니다. 이 케이블을 Nucleo 핀에 직접 꽂으면 고장 납니다.",
+ c:[{k:"text",l:"보낼 글자",type:"text",v:"HELLO"},{k:"loop",l:"2번과 3번 핀",o:[[1,"이어짐"],[0,"빠짐"]],v:1}],
+ code:S=>`import serial, time
+
+ser = serial.Serial("COM8", 9600, timeout=1)
+text = ${JSON.stringify(S.text||"A")}
+while True:
+    ser.write(text.encode())
+    back = ser.read(len(text.encode()))
+    print(back.decode() or "돌아온 글자 없음")
+    time.sleep(1)`,
+ async run(x,S){const t=S.text||"A",b=enc(t);if(x.first){x.line(3);x.log("COM8 연결됨 (9600bps)");await x.wait(400);}
+  x.line(6);x.log("보냄  "+t,"tx");x.sig("케이블 끝의 전압","rs232",b,b.slice(0,8).map((c,i)=>[hx(c),c<128?String.fromCharCode(c):"한글 조각"]));
+  await x.go("usb","#4b5fe8");x.line(7);if(S.loop){await x.go("loop","#e5484d");await x.go("-usb","#1f9d6b");x.line(8);x.log(t);}else{await x.wait(900);x.line(8);x.log("돌아온 글자 없음","err");}
+  x.line(9);await x.wait(900);} },
+
+{id:"rs485",t:"RS-485",n:"선 한 쌍에 장비 두 대",wk:"4~5주",parts:["nucleo","minib","usb485","max485","wago","lan","r120","jumper","tool"],
+ say:"A와 B 두 가닥에 장비를 여러 대 매답니다. PC의 말은 모두에게 들리지만, 자기 번호가 불린 장비만 대답합니다.",
+ see:["A와 B가 항상 반대로 움직이는 차동 신호","한 번에 한 대만 말하는 약속"],
+ try:"2번 장비의 A와 B를 바꿔 꽂아 보세요. 1번은 멀쩡하고 2번만 대답하지 않습니다.",
+ wire:[["USB-RS485 A, B","버스선 A, B","WAGO로 가지치기"],["버스선 A, B","MAX485 A, B","A는 A끼리, B는 B끼리"],["MAX485 DI","Nucleo D8 (PA9)","보내기"],["MAX485 RO","Nucleo D2 (PA10)","받기"],["MAX485 DE와 RE","Nucleo D7 (PA8)","말하기와 듣기 전환"],["120Ω","버스 양 끝","두 곳만"]],
+ warn:"120Ω은 버스의 양 끝 두 곳에만 답니다. 장비마다 달면 신호가 약해집니다.",
+ c:[{k:"swap",l:"2번 장비 배선",o:[[0,"정상"],[1,"A와 B 바뀜"]],v:0},{k:"term",l:"양 끝 120Ω",o:[[1,"있음"],[0,"없음"]],v:1}],
+ code:()=>`import serial, time
+
+bus = serial.Serial("COM6", 9600, timeout=0.5)
+while True:
+    for who in (1, 2):
+        bus.write(f"{who}:HI\\n".encode())
+        print(who, bus.readline())
+        time.sleep(0.5)`,
+ async run(x,S){if(x.first){x.line(3);x.log("COM6 연결됨 (9600bps)");if(!S.term)x.log("종단저항이 없어 파형 모서리가 출렁입니다. 짧은 선에서는 통신이 될 수도 있습니다.","hint");await x.wait(400);}
+  for(const w of [1,2]){const m=w+":HI";x.line(6);x.log("보냄  "+m,"tx");x.sig("버스선의 A와 B","diff",enc(m),[...m].map(c=>[hx(c.charCodeAt(0)),c]),!S.term);
+   await x.go("usb","#4b5fe8");await x.go(["bus1","bus2"],"#ff8a3d");x.line(7);
+   if(w==2&&S.swap){await x.wait(700);x.log("2 b''   0과 1이 뒤집혀 알아듣지 못함","err");}
+   else{x.sig(w+"번 장비의 대답","diff",enc(w+":OK"),[...(w+":OK")].map(c=>[hx(c.charCodeAt(0)),c]),!S.term);await x.go("-bus"+w,"#1f9d6b");await x.go("-usb","#1f9d6b");x.log(w+" b'"+w+":OK\\n'");}
+   x.line(8);await x.wait(600);} } },
+
+{id:"modbus",t:"Modbus",n:"산업용 센서 읽기",wk:"6주",parts:["usb485","sensor","wago","lan","r120","nucleo","minib","jumper","tool"],
+ say:"공장에서 쓰는 온습도 센서를 PC가 직접 읽습니다. Modbus는 RS-485 선 위에서 묻고 답하는 순서를 정한 약속입니다. Nucleo는 센서에 5V 전원만 줍니다.",
+ see:["요청 8바이트와 대답 9바이트의 뜻","받은 숫자 246이 24.6도가 되는 과정"],
+ try:"요청할 주소를 2로 바꿔 보세요. 2번 장비가 없으므로 아무도 대답하지 않습니다.",
+ wire:[["USB-RS485 A, B","센서 A, B","WAGO와 버스선"],["Nucleo 5V","센서 전원 +","점퍼선"],["Nucleo GND","센서 전원 -","점퍼선"],["120Ω","버스 양 끝","두 곳만"]],
+ warn:"센서 주소나 속도를 바꾸면 전원을 껐다 켜고, 바꾼 값을 센서에 적어 두세요.",
+ c:[{k:"addr",l:"요청할 주소",o:[[1,"1"],[2,"2"],[3,"3"]],v:1},{k:"baud",l:"센서 속도",o:[[9600,"9600"],[19200,"19200"]],v:9600},{k:"temp",l:"온도",min:0,max:60,s:.1,u:"℃",v:24.6},{k:"hum",l:"습도",min:10,max:90,s:1,u:"%",v:45}],
+ code:S=>`from pymodbus.client import ModbusSerialClient
+import time
+
+pc = ModbusSerialClient("COM6", baudrate=9600, timeout=1)
+pc.connect()
+while True:
+    r = pc.read_input_registers(1, count=2, device_id=${S.addr})
+    temp, hum = r.registers
+    print(temp / 10, "도", hum / 10, "%")
+    time.sleep(1)
+# pymodbus 예전 버전은 device_id 대신 slave`,
+ async run(x,S){if(x.first){x.line(5);x.log("COM6 연결됨 (9600bps)");await x.wait(400);}
+  const q=mb(S.addr,4,w16(1),w16(2));x.line(7);x.log("보냄  "+H(q),"tx");x.sig("PC의 요청","diff",q,reqF(q,1,2));await x.go("usb","#4b5fe8");await x.go("bus1","#ff8a3d");
+  if(S.baud!=9600||S.addr!=1){await x.wait(1100);x.log(S.baud!=9600?"ModbusIOException  대답 없음 (센서와 속도가 다름)":`ModbusIOException  대답 없음 (${S.addr}번 장비가 없음)`,"err");}
+  else{const t=Math.round(S.temp*10),h=Math.round(S.hum*10),a=mb(1,4,4,w16(t),w16(h));x.sig("센서의 대답","diff",a,[[H(a.slice(0,1)),"장비 주소"],["04","입력값 읽기"],["04","뒤에 4바이트"],[H(w16(t)),`온도 ${t} → ${t/10}`],[H(w16(h)),`습도 ${h} → ${h/10}`],[H(a.slice(7)),"CRC 검사값"]]);
+   await x.go("-bus1","#1f9d6b");await x.go("-usb","#1f9d6b");x.log("받음  "+H(a));x.line(9);x.log(`${(t/10).toFixed(1)} 도 ${(h/10).toFixed(1)} %`);}
+  x.line(10);await x.wait(1000);} },
+
+{id:"meter",t:"Modbus 장비",n:"내 보드를 전력량계로",wk:"7주",parts:["nucleo","minib","usb485","max485","sensor","wago","lan","r120","pot","bread","jumper","tool"],
+ say:"이번에는 내가 장비가 됩니다. Nucleo가 충전기 전력량계 역할을 하며, 가변저항을 돌린 만큼 충전 전류를 PC에 알려 줍니다. 버스에는 센서도 함께 있습니다.",
+ see:["같은 버스에서 주소로 장비를 구별하는 방법","두 장비의 주소가 같을 때 대답이 부딪히는 모습"],
+ try:"내 장비 주소를 1로 바꿔 보세요. 센서와 동시에 대답해서 신호가 섞입니다.",
+ wire:[["MAX485 A, B","버스선 A, B","WAGO"],["MAX485 DI, RO","Nucleo D8, D2","PA9, PA10"],["MAX485 DE와 RE","Nucleo D7 (PA8)","묶어서 연결"],["가변저항 가운데","Nucleo A0 (PA0)","0~3.3V"],["가변저항 양 끝","Nucleo 3V3, GND","5V에 연결하지 않기"]],
+ warn:"가변저항은 3.3V에 연결합니다. A0 핀에 5V를 넣으면 안 됩니다.",
+ c:[{k:"me",l:"내 장비 주소",o:[[2,"2"],[1,"1"]],v:2},{k:"amp",l:"가변저항 (충전 전류)",min:0,max:32,s:.5,u:"A",v:16}],
+ code:S=>`from pymodbus.client import ModbusSerialClient
+import time
+
+pc = ModbusSerialClient("COM6", baudrate=9600, timeout=1)
+pc.connect()
+while True:
+    r = pc.read_holding_registers(0, count=2, device_id=${S.me})
+    volt, amp = [v / 10 for v in r.registers]
+    print(volt, "V", amp, "A", volt * amp / 1000, "kW")
+    time.sleep(1)`,
+ async run(x,S){if(x.first){x.line(5);x.log("COM6 연결됨 (9600bps)");await x.wait(400);}
+  const q=mb(S.me,3,w16(0),w16(2));x.line(7);x.log("보냄  "+H(q),"tx");x.sig("PC의 요청","diff",q,reqF(q,0,2));await x.go("usb","#4b5fe8");await x.go(["bus1","bus2"],"#ff8a3d");
+  const a=mb(S.me,3,4,w16(2200),w16(Math.round(S.amp*10)));
+  if(S.me==1){x.sig("두 장비가 동시에 대답","clash",a,[["??","섞인 신호"],["??","CRC 맞지 않음"]]);await x.go(["-bus1","-bus2"],"#e5484d");x.log("ModbusIOException  주소 1번이 두 대라 신호가 섞임","err");}
+  else{x.sig("내 장비의 대답","diff",a,[["02","장비 주소"],["03","저장값 읽기"],["04","뒤에 4바이트"],[H(w16(2200)),"전압 2200 → 220.0"],[H(a.slice(5,7)),`전류 ${S.amp*10} → ${S.amp}`],[H(a.slice(7)),"CRC 검사값"]]);await x.go("-bus2","#1f9d6b");await x.go("-usb","#1f9d6b");x.line(9);x.log(`220.0 V ${S.amp.toFixed(1)} A ${(.22*S.amp).toFixed(2)} kW`);}
+  x.line(10);await x.wait(1000);} },
+
+{id:"can",t:"CAN",n:"차량에 속도 명령",wk:"9~10주",parts:["nucleo","minib","usbcan","cantx","servo","wago","lan","r120","logic","jumper","bread","tool"],
+ say:"자동차 안에서 쓰는 통신입니다. PC가 ID 0x100으로 속도를 보내면 차량 역할의 Nucleo가 서보를 움직이고, ID 0x200으로 배터리 잔량을 알려 줍니다.",
+ see:["ID가 메시지의 이름이자 우선순위라는 것","동시에 보내면 ID가 작은 쪽이 먼저 지나가는 중재"],
+ try:"동시에 보내기를 켜 보세요. 0x100이 먼저 지나가고 0x200은 기다렸다가 다시 보냅니다.",
+ wire:[["USB-CAN H, L","버스선 H, L","WAGO로 가지치기"],["버스선 H, L","CAN 모듈 H, L","H는 H끼리"],["CAN 모듈 TX","Nucleo D14 (PB9)","CAN 보내기"],["CAN 모듈 RX","Nucleo D15 (PB8)","CAN 받기"],["서보 신호선","Nucleo D12 (PA6)","전원은 5V, GND"]],
+ warn:"CAN 모듈의 전원은 3.3V입니다. 120Ω은 어댑터 스위치까지 합쳐 두 개만 켭니다.",
+ c:[{k:"spd",l:"속도 명령",min:0,max:100,s:1,u:"",v:50},{k:"soc",l:"차량 배터리",min:0,max:100,s:1,u:"%",v:78},{k:"both",l:"두 메시지",o:[[0,"차례로"],[1,"동시에 보내기"]],v:0}],
+ code:S=>`import can, time
+
+bus = can.Bus(interface="slcan", channel="COM7", bitrate=500000)
+speed = ${S.spd}
+while True:
+    bus.send(can.Message(arbitration_id=0x100, data=[speed],
+                         is_extended_id=False))
+    msg = bus.recv(timeout=1)
+    if msg and msg.arbitration_id == 0x200:
+        print("배터리", msg.data[0], "%")
+    time.sleep(0.5)`,
+ async run(x,S){if(x.first){x.line(3);x.log("CAN 연결됨 (500kbps)");await x.wait(400);}
+  x.line(6);x.log(`보냄  0x100  ${hx(S.spd)}`,"tx");
+  if(S.both){x.sig("동시에 출발: 0x100이 이김","can",{id:0x100,d:[S.spd]},[["0x100","001 0000 0000, 먼저 지나감"],["0x200","010 0000 0000, 물러남"]]);await x.go(["usb"],"#4b5fe8");await x.go("bus1","#4b5fe8");x.log("0x200은 두 번째 비트에서 져서 기다림","hint");}
+  else{x.sig("PC의 속도 명령","can",{id:0x100,d:[S.spd]},canF(0x100,[S.spd],"속도 명령"));await x.go("usb","#4b5fe8");await x.go("bus1","#1f9d6b");}
+  x.servo(S.spd);x.line(8);await x.wait(300);x.sig("차량의 상태 보고","can",{id:0x200,d:[S.soc]},canF(0x200,[S.soc],"배터리 잔량"));await x.go("-bus1","#1f9d6b");await x.go("-usb","#1f9d6b");x.line(10);x.log(`배터리 ${S.soc} %`);x.line(11);await x.wait(700);} },
+
+{id:"fault",t:"CAN 고장",n:"고장 내고 원인 찾기",wk:"11주",parts:["nucleo","minib","usbcan","cantx","wago","lan","r120","logic","jumper","tool"],
+ say:"일부러 고장을 내고 장비가 어떻게 버티는지 봅니다. CAN 장비는 전송에 실패할 때마다 에러 점수를 올리고, 너무 높아지면 스스로 버스에서 빠집니다.",
+ see:["에러 점수가 8점씩 오르고 성공하면 1점씩 내려가는 규칙","혼자 남았을 때와 선이 합선됐을 때의 차이"],
+ try:"케이블 빠짐과 H-L 합선을 비교해 보세요. 대답해 줄 장비가 없을 뿐이면 128점에서 멈추고, 합선이면 버스에서 빠집니다.",
+ wire:[["USB-CAN H, L","버스선 H, L","고장은 이 선에서 만듦"],["CAN 모듈 TX, RX","Nucleo D14, D15","로직 분석기를 여기에 물림"],["로직 분석기 GND","Nucleo GND","공통으로 연결"],["Nucleo USB","PC","에러 점수를 PC로 알려 줌"]],
+ warn:"로직 분석기는 모듈과 Nucleo 사이의 선에 물립니다. 버스선 H, L에 바로 물리지 않습니다.",
+ c:[{k:"f",l:"고장 넣기",o:[["ok","정상"],["term","120Ω 빠짐"],["open","케이블 빠짐"],["short","H-L 합선"]],v:"ok"}],
+ code:()=>`import serial
+
+ecu = serial.Serial("COM5", 115200, timeout=1)
+while True:
+    tec = int(ecu.readline())   # Nucleo가 세는 에러 점수
+    if tec > 255:
+        print(tec, "버스오프")
+    elif tec > 127:
+        print(tec, "에러 수동 상태")
+    else:
+        print(tec, "정상")`,
+ async run(x,S){if(x.first){x.m.tec=0;x.line(3);x.log("COM5 연결됨, 에러 점수를 읽습니다");}
+  const f=S.f,m=x.m;if(m.f!==f){m.f=f;if(m.tec>255){m.tec=0;x.log("Nucleo를 다시 켬","hint");}}
+  if(m.tec>255){x.sig("버스가 조용함","flat",[],[["없음","버스오프라 보내지 않음"]]);x.line(7);await x.wait(1500);return;}
+  let bad=f=="short"||f=="open"||(f=="term"&&(m.n=(m.n||0)+1)%3!=0);
+  x.sig(bad?"전송 실패":"상태 보고 전송 성공",f=="short"?"flat":bad&&f=="term"?"ring":"can",{id:0x200,d:[78]},bad?[["에러 프레임",f=="open"?"받았다는 확인(ACK) 없음":f=="short"?"H와 L이 벌어지지 못함":"파형이 늦게 돌아옴"]]:canF(0x200,[78],"배터리 잔량"));
+  await x.go("-bus1",bad?"#e5484d":"#1f9d6b");if(!bad)await x.go("-usb","#1f9d6b");
+  if(bad)m.tec=f=="open"?Math.min(128,m.tec+8):m.tec+8;else m.tec=Math.max(0,m.tec-1);
+  x.line(5);await x.go("-pwr","#50555d",350);const o=m.tec>255,p=m.tec>127;x.line(o?7:p?9:11);x.log(`${m.tec} ${o?"버스오프":p?"에러 수동 상태":"정상"}`,o||p?"err":"");x.tag("nucleo","에러 점수 "+m.tec);await x.wait(150);} },
+
+{id:"obd",t:"OBD-II",n:"PC 진단기 만들기",wk:"12주",parts:["nucleo","minib","usbcan","cantx","wago","lan","r120","jumper","tool"],
+ say:"정비소 진단기가 하는 일을 PC로 만듭니다. PC가 0x7DF로 항목 번호를 물으면 차량이 0x7E8로 값을 답합니다.",
+ see:["요청과 대답의 바이트 순서","받은 숫자를 실제 단위로 바꾸는 공식"],
+ try:"엔진 회전수를 골라 보세요. 값이 커서 바이트 두 개를 합쳐 계산합니다.",
+ wire:[["USB-CAN H, L","버스선 H, L","WAGO"],["CAN 모듈 H, L","버스선 H, L","H는 H끼리"],["CAN 모듈 TX, RX","Nucleo D14, D15","PB9, PB8"]],
+ warn:"수업에서는 Nucleo가 흉내 내는 차량만 사용합니다. 실제 차량에 직접 만든 장비를 꽂지 않습니다.",
+ c:[{k:"pid",l:"물어볼 항목",o:[[13,"속도"],[12,"회전수"],[5,"냉각수"],[91,"배터리"]],v:13},{k:"val",l:"차량의 실제 상태",min:0,max:100,s:1,u:"%",v:40}],
+ code:S=>`import can, time
+
+bus = can.Bus(interface="slcan", channel="COM7", bitrate=500000)
+PID = 0x${hx(S.pid)}
+while True:
+    bus.send(can.Message(arbitration_id=0x7DF, is_extended_id=False,
+                         data=[2, 0x01, PID, 0, 0, 0, 0, 0]))
+    msg = bus.recv(timeout=1)
+    if msg and msg.arbitration_id == 0x7E8:
+        A, B = msg.data[3], msg.data[4]
+        print(${{13:'A, "km/h"',12:'(A * 256 + B) / 4, "rpm"',5:'A - 40, "도"',91:'A * 100 / 255, "%"'}[S.pid]})
+    time.sleep(1)`,
+ async run(x,S){if(x.first){x.line(3);x.log("CAN 연결됨 (500kbps)");await x.wait(400);}
+  const q=[2,1,S.pid,0,0,0,0,0];x.line(6);x.log("보냄  0x7DF  "+H(q),"tx");x.sig("PC의 질문","can",{id:0x7DF,d:q},[["0x7DF","모든 장비에게"],["02","뒤에 2바이트"],["01","현재 값"],[hx(S.pid),"항목 번호"]]);await x.go("usb","#4b5fe8");await x.go("bus1","#1f9d6b");
+  const v=S.val/100;let A,B=0,n=3,r;
+  if(S.pid==13){A=Math.round(v*180);r=A+" km/h"}if(S.pid==12){const k=Math.round(v*7000*4);[A,B]=w16(k);n=4;r=k/4+" rpm"}if(S.pid==5){A=Math.round(20+v*90)+40;r=A-40+" 도"}if(S.pid==91){A=Math.round(v*255);r=(A*100/255).toFixed(1)+" %"}
+  const a=[n,0x41,S.pid,A,B,0,0,0];x.sig("차량의 대답","can",{id:0x7E8,d:a},[["0x7E8","엔진 제어기"],[hx(n),`뒤에 ${n}바이트`],["41","현재 값 대답"],[hx(S.pid),"항목 번호"],[n==4?H([A,B]):hx(A),r]]);
+  x.line(8);await x.go("-bus1","#1f9d6b");await x.go("-usb","#1f9d6b");x.line(11);x.log(r);x.line(12);await x.wait(1000);} },
+
+{id:"final",t:"통합 관제",n:"PC가 장비망을 지휘",wk:"13~14주",parts:["nucleo","minib","usb485","max485","sensor","usbcan","cantx","servo","led","pot","wago","lan","r120","logic","jumper","bread","tool"],
+ say:"PC 프로그램 하나가 충전기(RS-485)와 차량(CAN)을 함께 지휘합니다. 충전기 온도가 기준을 넘으면 차량 모터를 멈추고 경고등을 켭니다.",
+ see:["서로 다른 두 통신을 한 프로그램에서 다루는 방법","읽기, 판단, 명령의 반복"],
+ try:"온도를 기준보다 높게 올려 보세요. 다음 바퀴에서 모터가 멈추고 경고등이 켜집니다.",
+ wire:[["USB-RS485","센서(주소 1), 전력량계(주소 2)","충전기 쪽"],["USB-CAN","CAN 모듈과 Nucleo","차량 쪽"],["서보 신호선","차량 Nucleo D12","모터"],["LED와 저항","차량 Nucleo D4","경고등"]],
+ warn:"한꺼번에 켜지 말고 RS-485 쪽과 CAN 쪽을 따로 확인한 다음 합치세요.",
+ c:[{k:"temp",l:"충전기 온도",min:20,max:80,s:1,u:"℃",v:35},{k:"lim",l:"멈춤 기준",min:40,max:70,s:1,u:"℃",v:55},{k:"amp",l:"충전 전류",min:0,max:32,s:.5,u:"A",v:16}],
+ code:S=>`import can, time
+from pymodbus.client import ModbusSerialClient
+
+pc = ModbusSerialClient("COM6", baudrate=9600, timeout=1)
+pc.connect()
+bus = can.Bus(interface="slcan", channel="COM7", bitrate=500000)
+LIMIT = ${S.lim}
+
+def send(id, value):
+    bus.send(can.Message(arbitration_id=id, data=[value],
+                         is_extended_id=False))
+
+while True:
+    temp = pc.read_input_registers(1, device_id=1).registers[0] / 10
+    amp = pc.read_holding_registers(1, device_id=2).registers[0] / 10
+    hot = temp > LIMIT
+    send(0x100, 0 if hot else 60)   # 모터
+    send(0x101, int(hot))           # 경고등
+    print(temp, amp, "멈춤" if hot else "정상")
+    time.sleep(1)`,
+ async run(x,S){if(x.first){x.line(4);x.log("RS-485 연결됨");await x.wait(300);x.line(6);x.log("CAN 연결됨");await x.wait(300);}
+  let q=mb(1,4,w16(1),w16(1)),T=S.temp;x.line(14);x.sig("센서에게 온도 묻기","diff",q,reqF(q,1,1));await x.go("usb","#4b5fe8",450);await x.go(["bus1","bus2"],"#ff8a3d",450);let a=mb(1,4,2,w16(T*10));x.sig("센서의 대답","diff",a,[["01","장비 주소"],["04","입력값 읽기"],["02","뒤에 2바이트"],[H(w16(T*10)),`온도 ${T}도`],[H(a.slice(5)),"CRC 검사값"]]);await x.go("-bus1","#1f9d6b",450);await x.go("-usb","#1f9d6b",450);
+  q=mb(2,3,w16(1),w16(1));x.line(15);x.sig("전력량계에게 전류 묻기","diff",q,reqF(q,1,1));await x.go("usb","#4b5fe8",450);await x.go(["bus1","bus2"],"#ff8a3d",450);await x.go("-bus2","#1f9d6b",450);await x.go("-usb","#1f9d6b",450);
+  const hot=T>S.lim;x.line(16);await x.wait(350);const v=hot?0:60;x.line(17);x.sig(hot?"차량에 멈춤 명령":"차량에 속도 명령","can",{id:0x100,d:[v]},canF(0x100,[v],hot?"모터 멈춤":"속도 60"));await x.go("usbc","#4b5fe8",450);await x.go("cbus",hot?"#e5484d":"#1f9d6b",450);x.servo(v);
+  x.line(18);x.sig("차량에 경고등 명령","can",{id:0x101,d:[+hot]},canF(0x101,[+hot],hot?"경고등 켜기":"경고등 끄기"));await x.go("usbc","#4b5fe8",350);await x.go("cbus",hot?"#e5484d":"#1f9d6b",350);x.led(hot);
+  x.line(19);x.log(`${T.toFixed(1)} ${S.amp.toFixed(1)} ${hot?"멈춤":"정상"}`,hot?"err":"");x.line(20);await x.wait(900);} },
+];
+
+window.LAYOUT = T => {
+  const { put, tag, wire, cable, resist, bus, drop, join, busPath, serial, canw, pwr, at, V, O, K, G, BL, Y, RD } = T, dev = new Proxy({}, { get: (_, k) => T.dev[k], set: (_, k, v) => (T.dev[k] = v, true) }), paths = new Proxy({}, { get: (_, k) => T.paths[k], set: (_, k, v) => (T.paths[k] = v, true) });
+  function canBase(f = "ok") { put("pc", "pc", -12, 1); put("ad", "adp", -3, -4.5, 0, "#4a5078", "CAN"); paths.usb = cable("pc.u1", "ad.usb"); if (f == "open") { put("bw0", "wago", 3.5, -4.5); wire("ad.A", V(1, .15, -3.2), G, .2); wire("ad.B", V(.9, .15, -2.4), K, .2); wire("bw0.r", V(8.4, .5, -4.9), G, .1); wire("bw0.r", V(8.4, .5, -4.1), K, .1); dev.br = resist(8.6, -4.5); } else bus("ad", [3.5], -4.5, 8.6, G, K, "b", f != "term");
+    if (f == "short") { wire(V(5.6, .6, -4.85), V(5.6, .6, -4.15), RD, .7, .16); dev.x = { a: { top: V(5.6, 1.6, -4.5) }, localToWorld: v => v }; tag("x", "H와 L 합선"); } if (f == "open") { dev.x = { a: { top: V(1, .8, -2.8) }, localToWorld: v => v }; tag("x", "케이블 빠짐"); }
+    put("m1", "mod", 3.5, .4, 0, "#4f7fe0", "CAN"); drop("bw0", "m1", G, K); put("n1", "nucleo", 4.6, 7); canw("m1", "n1"); paths.bus1 = f == "open" ? join(["m1.top", "m1.A", V(3.5, .75, -3.6)]).constructor && new THREE.CatmullRomCurve3([V(3.5, .75, -3.6), at("m1.A"), at("m1.top")]) : busPath("ad", "bw0", "m1", -4.5); tag("pc", "PC"); tag("ad", "USB-CAN", "usbcan"); tag("m1", "CAN 모듈", "cantx"); tag("n1", "차량 ECU", "nucleo"); if (f != "term") tag("br", "120Ω", "r120"); }
+
+  return {
+    uart() { put("pc", "pc", -9, 0); put("n1", "nucleo", 5, 1); put("led", "led", 6.6, -6); paths.usb = cable("pc.u2", "n1.usb"); wire("n1.d4", "led.s", BL, 1.6); wire("n1.gnd", "led.g", K, 2.6); tag("pc", "PC"); tag("n1", "Nucleo", "nucleo"); tag("led", "LED와 저항", "led"); },
+    rs232(S) { put("pc", "pc", -8, 0); put("db", "db9", 4.5, 0); paths.usb = cable("pc.u2", "db.usb"); const a = at("db.p2"), b = at("db.p3"); if (S.loop) paths.loop = wire(b, a, RD, 0, .12, [b.clone().add(V(1.6, .2, .7)), b.clone().add(V(2.7, .5, -.2)), a.clone().add(V(1.6, .2, -.7))]); else wire(b, V(7.6, .15, 3), RD, .2, .12); tag("pc", "PC"); tag("db", "USB-RS232 케이블", "usb232"); dev.jw = { a: { top: V(9.2, 1.4, S.loop ? .4 : 3.4) }, localToWorld: v => v }; tag("jw", S.loop ? "점퍼선으로 이음" : "점퍼선 빠짐", "jumper"); },
+    rs485(S) { put("pc", "pc", -14, 1); put("ad", "adp", -5, -5.5); paths.usb = cable("pc.u1", "ad.usb"); bus("ad", [1, 11], -5.5, 16, O, K, "b", S.term); if (!S.term) { wire("bw1.r", V(15.4, .5, -5.5), O, .1); }
+      for (const [i, x] of [[1, 1], [2, 11]]) { put("m" + i, "mod", x, -.6); drop("bw" + (i - 1), "m" + i, O, K, i == 2 && S.swap); put("n" + i, "nucleo", x + .6, 6); serial("m" + i, "n" + i); paths["bus" + i] = busPath("ad", "bw" + (i - 1), "m" + i, -5.5); tag("m" + i, i == 1 ? "MAX485" : S.swap ? "A와 B 바뀜" : "MAX485", "max485"); tag("n" + i, i + "번 장비", "nucleo"); }
+      tag("pc", "PC"); tag("ad", "USB-RS485", "usb485"); tag("bw0", "WAGO", "wago"); if (S.term) tag("br", "120Ω", "r120"); },
+    modbus() { put("pc", "pc", -12, 1); put("ad", "adp", -3, -4.5); paths.usb = cable("pc.u1", "ad.usb"); bus("ad", [3.5], -4.5, 9, O, K, "b"); put("se", "sensor", 3.5, 1); drop("bw0", "se", O, K); put("n1", "nucleo", 11.5, 3); wire("se.v", "n1.v5", RD, 4); wire("se.g", "n1.gnd", K, 4.6); paths.bus1 = busPath("ad", "bw0", "se", -4.5); tag("pc", "PC"); tag("ad", "USB-RS485", "usb485"); tag("se", "온습도 센서 (주소 1)", "sensor"); tag("n1", "Nucleo (5V 전원)", "nucleo"); tag("br", "120Ω", "r120"); },
+    meter(S) { put("pc", "pc", -14, 1); put("ad", "adp", -5, -5.5); paths.usb = cable("pc.u1", "ad.usb"); bus("ad", [1, 9], -5.5, 14, O, K, "b"); put("se", "sensor", 1, 0); drop("bw0", "se", O, K); put("m1", "mod", 9, -.6); drop("bw1", "m1", O, K); put("n1", "nucleo", 9.6, 6); serial("m1", "n1"); put("pt", "pot", 2, 7.5); wire("pt.w", "n1.a0", G, 2.4); paths.bus1 = busPath("ad", "bw0", "se", -5.5); paths.bus2 = busPath("ad", "bw1", "m1", -5.5); tag("pc", "PC"); tag("ad", "USB-RS485", "usb485"); tag("se", "센서 (주소 1)", "sensor"); tag("m1", "MAX485", "max485"); tag("n1", `내 전력량계 (주소 ${S.me})`, "nucleo"); tag("pt", "가변저항", "pot"); },
+    can() { canBase(); put("sv", "servo", 13, 5.5, .2); wire("n1.d12", "sv.w", O, 2.4, .1); put("lg", "logic", 9.5, -1); wire("lg.w", "m1.p2", G, 1.6, .06); tag("sv", "서보 = 모터", "servo"); tag("lg", "로직 분석기", "logic"); },
+    fault(S) { canBase(S.f); put("lg", "logic", 9.5, -1); wire("lg.w", "m1.p2", G, 1.6, .06); wire("lg.w2", "m1.p1", G, 1.9, .06); pwr("n1"); tag("lg", "로직 분석기", "logic"); },
+    obd() { canBase(); },
+    final() { put("pc", "pc", -15, 0); put("ad", "adp", -5.5, -10); paths.usb = cable("pc.u1", "ad.usb"); bus("ad", [0, 8], -10, 13, O, K, "b"); put("se", "sensor", 0, -5); drop("bw0", "se", O, K); put("m1", "mod", 8, -5.4); drop("bw1", "m1", O, K); put("n1", "nucleo", 8.6, .4); serial("m1", "n1"); put("pt", "pot", 1.4, 1); wire("pt.w", "n1.a0", G, 2.2); paths.bus1 = busPath("ad", "bw0", "se", -10); paths.bus2 = busPath("ad", "bw1", "m1", -10);
+      put("ac", "adp", -5.5, 7, 0, "#4a5078", "CAN"); paths.usbc = cable("pc.u3", "ac.usb"); bus("ac", [0], 7, 4.4, G, K, "c"); put("m2", "mod", 0, 11.6, 0, "#4f7fe0", "CAN"); drop("cw0", "m2", G, K); put("n2", "nucleo", 8.6, 13.4); wire("m2.p1", "n2.d14", BL, 1.6); wire("m2.p2", "n2.d15", Y, 2); paths.cbus = join(["ac.A", V(-1.1, .75, 7), V(0, .75, 8), "m2.A", "m2.top", "n2.d14", "n2.top"]); put("sv", "servo", 17.5, 14, .2); wire("n2.d12", "sv.w", O, 3); put("led", "led", 16.5, 7.6); wire("n2.d4", "led.s", RD, 1.6);
+      tag("pc", "PC 관제 프로그램"); tag("ad", "USB-RS485", "usb485"); tag("se", "충전기 온도 센서", "sensor"); tag("n1", "충전기 전력량계", "nucleo"); tag("ac", "USB-CAN", "usbcan"); tag("n2", "차량 ECU", "nucleo"); tag("sv", "모터", "servo"); tag("led", "경고등", "led"); },
+  };
+};

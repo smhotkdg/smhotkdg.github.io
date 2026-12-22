@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>임베디드 AI개론 실습실</title>
+<meta name="description" content="작은 보드로 충격 감지와 표지판 인식을 만드는 과정을 3D 작업대에서 실행해 보는 실습 사이트. 데이터 수집, 학습, INT8 변환, 추론을 다룹니다.">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../lecture_2027/lab/style.css">
+</head><body>
+
+<header><div class="w"><a class="up" href="../lecture_2027/">‹ 2027 강의</a><h1>임베디드 AI개론<small>3학년, 주 3시간</small></h1>
+<nav aria-label="화면"><button id="n-lab" aria-current="page">실습</button><button id="n-mat">재료</button></nav>
+<button id="gauge" aria-label="재료 준비율 보기"><b id="g-p">0%</b><span><i><span id="g-b" style="width:0"></span></i><small id="g-t">재료 준비</small></span></button></div></header>
+
+<main id="v-lab">
+<div class="w"><div id="strip" aria-label="실습 고르기"></div></div>
+<div class="w" id="lab">
+<section class="card" id="bench"><div id="stage" aria-label="3D 작업대"><div id="tags"></div><p id="tip">부품을 누르면 설명이 나옵니다. 끌면 돌아갑니다.</p><div id="camctl"><button id="c-tag" aria-label="이름표 켜고 끄기" aria-pressed="true">가</button><button id="c-out" aria-label="축소">−</button><button id="c-in" aria-label="확대">+</button><button id="c-fit" aria-label="처음 시점으로">⟲</button></div><p id="nogl" hidden>이 브라우저에서는 3D 작업대를 그릴 수 없습니다. 아래의 신호와 코드는 그대로 동작합니다.</p></div>
+<div id="pop" role="dialog" aria-label="부품 정보" hidden></div><div id="ctl"><button id="run">▶ 실행</button><div id="fields" style="display:contents"></div></div>
+<div id="sig"><h3 id="sig-t">선 위를 지나가는 신호</h3><svg id="wave" role="img" aria-label="신호 파형"></svg><canvas id="plot" role="img" aria-label="실습 그림" hidden></canvas><div id="fr"></div><p class="sm" style="margin-top:10px">동작을 이해하기 위한 시뮬레이션입니다. <span id="cnote"></span></p></div></section>
+
+<div id="side"><section class="card" id="info"><div id="tabs" role="tablist"></div><div id="pane"></div></section>
+<section class="card" id="code"><div><h3 id="code-t">PC에서 실행하는 Python</h3><button id="cp">코드 복사</button></div><pre id="src"></pre><div id="mon" aria-live="off" aria-label="실행 결과"></div></section></div>
+</div></main>
+
+<main id="v-mat" hidden>
+<div class="w"><section id="sum"><div><h2 style="font-size:20px;margin-bottom:10px">재료 준비율</h2><div id="pct">0%</div><div class="bar"><i id="pb" style="width:0"></i></div><p id="ps" style="margin-top:10px"></p></div><div><h2 style="font-size:20px;margin-bottom:8px">실습별 준비 상태</h2><div id="ready"></div></div></section>
+<div id="tool"><div class="seg" id="flt"></div><p class="sm" id="save"></p></div>
+<div id="list" style="display:grid;gap:16px"></div>
+<p class="sm">수량은 10명, 2인 1조 기준입니다. 단가는 2026-12-22 판매 페이지 표시 기준이며 VAT와 배송비는 빠져 있습니다.</p></div></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../lecture_2027/lab/parts.js"></script>
+<script src="../lecture_2027/lab/info.js"></script>
+<script src="course.js"></script>
+<script src="../lecture_2027/lab/scene.js"></script>
+<script src="../lecture_2027/lab/app.js"></script>
+</body></html>
