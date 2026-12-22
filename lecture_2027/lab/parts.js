@@ -1,7 +1,7 @@
 /* 세 과목의 모든 재료. 수량이나 단가가 바뀌면 여기만 고치면 됩니다. (단가: 2026-12-22 판매 페이지, VAT 별도) */
 const dm = n => `https://www.devicemart.co.kr/goods/view?no=${n}`, vc = n => `https://vctec.co.kr/product/detail.html?product_no=${n}`;
 const PARTS = [
- {id:"nucleo",no:1,name:"NUCLEO-F103RB",q:5,u:"대",p:58000,url:dm(1346033),note:"10대 필요, 5대 보유. 5대만 더 구매"},
+ {id:"nucleo",no:1,name:"NUCLEO-F103RB",q:5,u:"대",p:58000,url:dm(1346033),note:"1인 1대. 모든 실습을 보드 한 대로 진행. 5대 보유, 5대 더 구매"},
  {id:"minib",no:2,name:"USB Mini-B 케이블",q:10,p:3000,url:dm(17177),note:"미니 5핀. 충전 전용이 아닌 데이터 케이블"},
  {id:"usb485",no:3,name:"USB-RS485 컨버터",q:12,p:2500,url:dm(1324926),note:"SZH-CVBE-023. 도착하면 PC 드라이버 인식부터 확인"},
  {id:"max485",no:4,name:"MAX485 모듈",q:12,p:1500,url:dm(1324924),note:"SZH-CVBE-013. 5V 전원"},
