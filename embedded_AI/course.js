@@ -28,7 +28,7 @@ const MV = [[0, "정상"], [1, "급정거"], [2, "끼어들기"]];
 const drive = async (x, a) => { for (let i = 0; i < N32; i++) { x.call("car", "at", a[i]); if (i % 8 == 0) x.go("ping", "#ffb340", 260).catch(() => {}); await x.wait(60); } };
 const peak = () => 200, showMotion = a => (q, w, h, c) => { trace(q, 44, 8, w - 44, h - 32, a, c, 200); q.fillStyle = c.mute; q.fillText("200cm", 0, 14); q.fillText("0", 0, h - 24); q.fillText("0초", 44, h - 4); q.textAlign = "right"; q.fillText("2초", w, h - 4); };
 const LABS = [
-{id:"board",t:"보드 시작",n:"앞차 거리 재고 LED 켜기",wk:"2주",lang:"ino",parts:["nucleo","minib","led","bread","jumper"],have:["sonar"],
+{id:"board",t:"보드 시작",n:"앞차 거리 재고 LED 켜기",wk:"2주",lang:"ino",parts:["nucleo","minib","kit","mf"],have:["sonar"],
  say:"Nucleo에 초음파 센서를 연결해 앞차까지 거리를 숫자로 읽습니다. 20cm보다 가까우면 빨간 LED가 켜집니다. 앞으로 할 모든 실습의 출발점입니다.",
  see:["소리가 갔다 온 시간이 거리로 바뀌는 것","숫자 하나로 LED를 켜고 끄는 판단"],
  try:"센서 선을 Trig와 Echo 바뀜으로 두고 실행해 보세요. 되돌아온 소리를 듣지 못해 0이 나옵니다.",
@@ -63,7 +63,7 @@ void loop() {
   x.line(4);if(S.sw){await x.wait(700);x.line(19);x.log("0.00","err");await x.wait(600);return;}
   await x.go("ping","#ffb340",300);await x.go("-ping","#ffb340",300);x.line(7);await x.go("i2c","#4b5fe8",350);const v=S.cm+gauss()*.3;x.line(19);await x.go("usb","#1f9d6b",400);x.log(v.toFixed(2));x.line(20);x.call("ld","set",v<20?0:-1);x.line(21);await x.wait(250);}},
 
-{id:"data",t:"데이터 모으기",n:"앞차 움직임을 직접 기록",wk:"5주",lang:"ino",parts:["nucleo","minib","jumper"],have:["sonar"],
+{id:"data",t:"데이터 모으기",n:"앞차 움직임을 직접 기록",wk:"5주",lang:"ino",parts:["nucleo","minib","kit","mf"],have:["sonar"],
  say:"AI가 배울 문제집을 만듭니다. 상자를 앞차라고 생각하고 손으로 움직이면서 정상, 급정거, 끼어들기를 2초씩 기록해 PC에 저장합니다.",
  see:["급정거는 비탈처럼, 끼어들기는 절벽처럼 나타나는 모양","2초가 숫자 32개로 바뀌는 것"],
  try:"세 가지를 번갈아 실행해서 개수를 고르게 모아 보세요. 한쪽만 많으면 AI가 그쪽으로 치우칩니다.",
@@ -151,7 +151,7 @@ with open("model.h", "w") as f:
 print("model.h 저장")`,
  async run(x,S){const kb=S.n*(S.i8?1:4)/1024;x.line(S.i8?4:3);x.log(`가중치 ${S.n.toLocaleString()}개 변환 중`);await x.wait(700);x.line(S.i8?12:8);x.log(`model.h 가중치 ${kb.toFixed(1)}KB`);await x.wait(500);if(kb>128){x.log("올릴 수 없음: 저장 공간 128KB를 넘음","err");await x.wait(1800);return;}x.log("보드에 올리는 중","tx");await x.go("up",S.i8?"#1f9d6b":"#ff8a3d",S.i8?800:2600);x.log("올리기 완료");await x.wait(1500);}},
 
-{id:"warn",t:"앞차 경고",n:"보드가 스스로 판단",wk:"6~7주",lang:"ino",parts:["nucleo","minib","led","bread","jumper"],have:["sonar","oled"],
+{id:"warn",t:"앞차 경고",n:"보드가 스스로 판단",wk:"6~7주",lang:"ino",parts:["nucleo","minib","kit","mf","oled"],have:["sonar"],
  say:"학습한 모델을 보드에 넣었습니다. 이제 PC 도움 없이 보드가 2초마다 앞차의 움직임을 보고 정상, 급정거, 끼어들기를 화면과 색으로 알려 줍니다.",
  see:["거리 32개가 확률 3개로 줄어드는 과정","가장 큰 확률이 화면 글자와 LED 색이 되는 것"],
  try:"측정 흔들림을 크게 해 보세요. 확률이 낮아지고 가끔 틀립니다. 그래서 여러 상황의 데이터가 필요합니다.",
@@ -186,7 +186,7 @@ void loop() {
 }`,
  async run(x,S){if(x.first){x.line(10);x.log("모델 준비됨");await x.wait(300);}const a=motion(S.k,S.noise);x.line(14);await drive(x,a);await x.go("i2c","#4b5fe8",350);x.line(16);const p=LABS[4].show(x,a),k=p.indexOf(Math.max(...p));await x.wait(400);x.line(19);x.call("ol","text",WARN[k],Math.round(p[k]*100)+"%",WC[k]);x.line(20);x.call("ld","set",LEDI[k]);x.line(23);x.log(`${KIND[k]} ${p[k].toFixed(2)}`,k==S.k?"":"err");if(k!=S.k)x.log(`실제로는 ${KIND[S.k]}이었습니다`,"hint");await x.wait(700);}},
 
-{id:"camera",t:"카메라",n:"사진 크기와 메모리",wk:"9주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","monitor","jcap","power","cardA4"],have:["jetson","cam"],
+{id:"camera",t:"카메라",n:"사진 크기와 메모리",wk:"9주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","screen","km","hdmi","jcap","power","cardA4"],have:["jetson","cam"],
  say:"사진은 숫자가 아주 많은 표입니다. Nucleo의 메모리는 20KB뿐이라 사진 한 장도 담기 어렵습니다. 그래서 후반부의 영상 AI는 메모리가 4GB인 Jetson Nano에서 합니다.",
  see:["사진 크기를 바꾸면 필요한 메모리가 얼마나 커지는지","96×96 흑백으로도 표지판을 알아볼 수 있는지"],
  try:"320×240 컬러로 바꿔 보세요. 사진 한 장이 Nucleo 메모리의 11배가 넘습니다.",
@@ -208,7 +208,7 @@ ${S.col==1?"    small = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)\n":""}    print(
     cv2.waitKey(500)`,
  async run(x,S){if(x.first){x.call("jt","pw",1);x.line(4);x.log("카메라 준비됨");await x.wait(400);}const H=S.sz==96?96:S.sz*3/4,o=S.col==1?0:-1;x.line(6);await x.go("see","#4b5fe8",500);await x.go("csi","#ff8a3d",350);x.line(7);LABS[5].idle(x,S);x.line(9+o);x.log(`(${H}, ${S.sz}${S.col==1?"":", 3"}) ${S.sz*H*S.col} 바이트`);x.line(10+o);await x.go("hdmi","#1f9d6b",400);await x.wait(900);}},
 
-{id:"sign",t:"표지판 인식",n:"정지, 30, 직진 구분",wk:"10~12주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","monitor","jcap","power","cardA4"],have:["jetson","cam"],
+{id:"sign",t:"표지판 인식",n:"정지, 30, 직진 구분",wk:"10~12주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","screen","km","hdmi","jcap","power","cardA4"],have:["jetson","cam"],
  say:"Colab에서 처음부터 만든 작은 CNN 모델을 Jetson에 옮겨 표지판 3종을 구분합니다. 이 화면은 96×96 사진을 실제로 만들어 견본과 닮은 정도를 계산합니다. 수업에서는 이 자리에 내 모델이 들어갑니다.",
  see:["멀어지거나 어두워지면 확신이 떨어지는 것","표지판이 없을 때 없음이라고 답하는 것의 중요성"],
  try:"거리를 150cm까지 늘리고 밝기를 낮춰 보세요. 어디서부터 틀리는지 기록하면 그것이 신뢰도 시험입니다.",
@@ -260,7 +260,7 @@ while True:
     print(name, round(score, 2))`,
  async run(x,S){const sp=LABS[7].spec(LABS[7].wave(S.s));x.line(6);for(let i=1;i<=8;i++){if(S.s!="quiet"&&i%2)x.go("see","#ff8a3d",500).catch(()=>{});LABS[7].show(x,sp,i/8);await x.wait(220);}x.line(8);await x.wait(350);x.line(9);await x.wait(400);x.line(10);const best=sp.map(c=>c.indexOf(Math.max(...c))),z=sp.flat(),loud=Math.max(...z);const on=best.filter((b,i)=>sp[i][b]>.5),mean=on.reduce((a,b)=>a+b,0)/(on.length||1),sd=Math.sqrt(on.reduce((a,b)=>a+(b-mean)**2,0)/(on.length||1));x.log(loud<.5?"조용함":mean>24&&sd>4?"사이렌":sd<2.6&&mean>11?"경적":"말소리");await x.wait(1000);}},
 
-{id:"adas",t:"ADAS 박스",n:"눈과 거리 감각을 하나로",wk:"14주",lang:"ino",parts:["nucleo","minib","sd","adp5","jcap","power","led","bread","jumper","cardA4"],have:["sonar","oled","jetson","cam"],
+{id:"adas",t:"ADAS 박스",n:"눈과 거리 감각을 하나로",wk:"14주",lang:"ino",parts:["nucleo","minib","sd","adp5","jcap","power","kit","mf","cardA4","oled"],have:["sonar","jetson","cam"],
  say:"지금까지 만든 두 모델을 합칩니다. Jetson은 카메라로 표지판을 알아보고 번호를 USB로 보냅니다. Nucleo는 초음파로 앞차를 살피면서 더 위험한 쪽을 골라 화면과 LED로 알립니다.",
  see:["두 컴퓨터가 일을 나누고 숫자 하나로 소통하는 것","여러 결과가 겹칠 때 위험한 것부터 알리는 규칙"],
  try:"직진 표지판을 보여 주면서 앞차를 급정거시켜 보세요. 표지판은 괜찮아도 급정거 경고가 먼저 나옵니다.",
@@ -298,9 +298,9 @@ window.LAYOUT = T => { const { put, tag, wire, cable, at, V, cone, sonar, BL, Y,
   const rev = n => { const q = T.paths[n]; T.paths[n] = { getPointAt: (u, t) => q.getPointAt(1 - u, t) }; };
   const nu = (x, z, t = "내 보드") => { put("n1", "nucleo", x, z); tag("n1", t, "nucleo"); };
   const us = (x, z, cm, sw) => { sonar(x, z, "n1", cm, sw); T.paths.i2c = wire("us.g", "n1.gnd2", K, 2.2); wire("us.v", "n1.v5", RD, 3.4); tag("us", "초음파 센서", "sonar"); tag("car", "앞차 (상자)", "car"); };
-  const leds = (x, z, one) => { put("ld", "leds", x, z); wire("n1.d4", "ld.r", RD, 1.4); if (!one) { wire("n1.d6", "ld.y", Y, 1.8); wire("n1.d10", "ld.g", G, 2.2); } tag("ld", one ? "빨간 LED" : "LED 3색", "led"); };
+  const leds = (x, z, one) => { put("ld", "leds", x, z); wire("n1.d4", "ld.r", RD, 1.4); if (!one) { wire("n1.d6", "ld.y", Y, 1.8); wire("n1.d10", "ld.g", G, 2.2); } tag("ld", one ? "빨간 LED" : "LED 3색", "kit"); };
   const oled = (x, z) => { put("ol", "oled", x, z); wire("n1.d14", "ol.sda", BL, .4); wire("n1.d15", "ol.scl", Y, .6); tag("ol", "OLED 화면", "oled"); };
-  const jet = (x, z, mo) => { put("jt", "jetson", x, z); tag("jt", "Jetson Nano", "jetson"); put("cm", "camm", x - 9.4, z + 1); const a = at("cm.rib"), b = at("jt.csi"); T.paths.csi = wire(a, b, "#e6e9f5", 0, .32, [a.clone().add(V(.6, .8, .7)), V((a.x + b.x) / 2, 1.2, (a.z + b.z) / 2), b.clone().add(V(-1.3, .4, 0))]); tag("cm", "카메라 모듈", "cam"); if (!mo) return; put("mo", "mon", x + 10.5, z - 7); const h = at("jt.hdmi"); T.paths.hdmi = cable("jt.hdmi", "mo.in", "#6c74a8", [V(h.x + 1.4, .4, h.z), V(h.x + 2, .4, z + 1), V(x + 3.9, 1, z - 6.6)]); tag("mo", "모니터", "monitor"); };
+  const jet = (x, z, mo) => { put("jt", "jetson", x, z); tag("jt", "Jetson Nano", "jetson"); put("cm", "camm", x - 9.4, z + 1); const a = at("cm.rib"), b = at("jt.csi"); T.paths.csi = wire(a, b, "#e6e9f5", 0, .32, [a.clone().add(V(.6, .8, .7)), V((a.x + b.x) / 2, 1.2, (a.z + b.z) / 2), b.clone().add(V(-1.3, .4, 0))]); tag("cm", "카메라 모듈", "cam"); if (!mo) return; put("mo", "mon", x + 10.5, z - 7); const h = at("jt.hdmi"); T.paths.hdmi = cable("jt.hdmi", "mo.in", "#6c74a8", [V(h.x + 1.4, .4, h.z), V(h.x + 2, .4, z + 1), V(x + 3.9, 1, z - 6.6)]); tag("mo", "모니터", "screen"); };
   const sign = S => { const x = T.dev.cm.position.x, z = T.dev.cm.position.z; put("sg", "sign", x, z - 9.5, 0, S); cone("cm.lens", "sg.face", 2.4, 2.4); tag("sg", "표지판", "cardA4"); };
   return {
     board(S) { pc(); nu(1.5, 3); usb(); rev("usb"); us(9.4, 1.6, S.cm, S.sw); leds(3.4, -4.6, true); },
