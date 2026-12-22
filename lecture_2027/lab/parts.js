@@ -4,14 +4,14 @@ const dm = n => `https://www.devicemart.co.kr/goods/view?no=${n}`, vc = n => `ht
 const BUNDLE = { a: "부품과 배선", b: "공구", c: "통신과 센서", d: "Jetson 주변기기" };
 const PARTS = [
  {id:"kit",g:"a",name:"아두이노 꽉찬키트",p:35000,url:dm(1324334),t:{q:1,note:"SZH-EK100. 브레드보드, 점퍼선, LED 3색 15개, 저항 30개, 초음파 센서, 릴레이, 보관함이 모두 들어 있음. 아두이노 보드는 없는 키트"},f:{q:10,name:"기초 전자부품 키트",p:9000,url:dm(1327253),note:"KT0019. 브레드보드, 점퍼선, LED 4색 40개, 저항 80개, 가변저항까지 들어 있음. 1인 1세트"}},
- {id:"jw",g:"a",name:"브레드보드용 점퍼선 키트",u:"묶음",p:48000,url:dm(5456),t:{q:1},f:{q:2},note:"BJWA0815. 한 묶음에 60가닥(길이 6종, 색 5종). 5명에 1묶음"},
- {id:"mf",name:"점퍼선 M/F 40가닥",need:"있는지 확인",t:{qty:"1묶음"},f:{qty:"10묶음"},note:"모듈의 핀과 Nucleo 소켓을 바로 잇는 선. 없으면 1인 1묶음(850원) 추가",url:dm(1321195)},
+ {id:"jw",g:"a",name:"점퍼선 세트 65가닥",u:"세트",p:2000,url:dm(1329628),t:{q:1},f:{q:10},note:"OR0012. 길이 4종. 브레드보드에서 부품을 잇는 선. 1인 1세트"},
+ {id:"mf",g:"a",name:"점퍼선 M/F 40가닥",u:"묶음",p:850,url:dm(1321195),t:{q:1},f:{q:10},note:"모듈의 핀과 Nucleo 소켓을 바로 잇는 선. 1인 1묶음"},
  {id:"r120",name:"120Ω 저항",t:{own:1,qty:"2개"},f:{own:1,qty:"20개"},note:"RS-485 선의 양 끝에 하나씩, 1인 2개. CAN은 모듈에 있는 120Ω을 점퍼로 켬"},
  {id:"lan",g:"a",name:"랜 케이블 2m (단선)",p:1400,url:dm(14612009),t:{q:1},f:{q:10},note:"잘라서 꼬인 한 쌍을 RS-485와 CAN의 버스선으로 사용. 1인 1개"},
  {id:"tool",name:"공구",t:{own:1,qty:"1세트"},f:{own:1,qty:"2세트"},note:"와이어 스트리퍼, 니퍼, 작은 드라이버, 멀티미터. 5명이 1세트를 함께 사용"},
  {id:"minib",g:"c",name:"USB Mini-B 케이블",p:3000,url:dm(17177),t:{q:1},f:{q:10},note:"미니 5핀. PC와 Nucleo 연결"},
  {id:"usb485",g:"c",name:"USB-RS485 컨버터",p:2500,url:dm(1324926),t:{q:1},f:{q:12},note:"SZH-CVBE-023. PC 쪽. 단자가 네모난 USB-B라 A-B 케이블로 연결"},
- {id:"usbab",name:"USB A-B 케이블",need:"있는지 확인",t:{qty:"1개"},f:{qty:"10개"},note:"USB-RS485 컨버터의 네모난 USB-B 단자용. 프린터 케이블과 같은 종류. 없으면 1인 1개(1,000원) 추가",url:dm(1330154)},
+ {id:"usbab",g:"c",name:"USB A-B 케이블",p:1000,url:dm(1330154),t:{q:1},f:{q:10},note:"USB-RS485 컨버터의 네모난 USB-B 단자를 PC에 연결. 1인 1개"},
  {id:"rs485m",g:"c",name:"TTL-RS485 모듈 (빨간색)",p:2500,url:dm(1324908),t:{q:1,note:"SZH-CVBE-010. 보드 쪽. 사진 속 보유품과 크기, 기능이 같은 제품"},f:{q:12,note:"SZH-CVBE-010. 보드 쪽. 1인 1개, 예비 2개"}},
  {id:"cantx",g:"c",name:"CAN 트랜시버 모듈",p:5700,url:dm(15356280),bad:"반품 불가",t:{q:2},f:{q:12},note:"SN65HVD230. 1인 1개, 예비 2개"},
  {id:"relay",g:"c",name:"릴레이 모듈 5V (1채널)",p:1000,url:dm(1358496),t:{q:1},f:{q:12},note:"SZH-EK082. 충전 차단기, 모터 스위치. 1인 1개, 예비 2개"},
@@ -27,7 +27,7 @@ const PARTS = [
  {id:"cam",g:"d",name:"카메라 모듈 IMX219",p:24300,url:dm(15356307),bad:"반품 불가, 납기 약 2주",t:{q:1},f:{q:11},note:"Jetson에서 바로 켜지는 종류. 1인 1개, 예비 1개. 15핀 리본 케이블 포함 여부 문의"},
  {id:"jetson",name:"Jetson Nano (P3450)",t:{own:1,qty:"1대"},f:{own:1,qty:"10대"},note:"1인 1대. 켜지는지 미리 확인"},
  {id:"screen",name:"HDMI 모니터",t:{own:1,qty:"1대"},f:{own:1,qty:"10대"},note:"Jetson 화면"},
- {id:"jcap",name:"점퍼 캡 (J48)",need:"없을 때만",t:{qty:"1개"},f:{qty:"10개"},note:"Jetson의 J48에 꽂혀 있으면 불필요. 없을 때만 600개 묶음 8,000원",url:dm(10895401)},
+ {id:"jcap",g:"d",name:"점퍼 캡 묶음 (J48)",u:"봉",p:8000,url:dm(10895401),t:{q:1},f:{q:1},note:"Jetson의 J48에 하나씩 꽂아야 5V 4A 어댑터로 켜짐. 600개 한 봉이면 충분"},
  {id:"cardA4",name:"표지판, 신호등 인쇄물 A4",school:1,make:1,t:{qty:"1세트"},f:{qty:"10세트"},note:"직접 인쇄. 두 과목에서 같은 그림을 사용"},
 ];
 PARTS.forEach(p => p.base = { q: 0, own: 0, qty: "", hot: p.bad || "", need: p.need || "", note: p.note || "", name: p.name, p: p.p, url: p.url || "" });
