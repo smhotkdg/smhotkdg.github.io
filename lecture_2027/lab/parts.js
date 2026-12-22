@@ -1,9 +1,9 @@
 /* 세 과목의 모든 재료. 수량이나 단가가 바뀌면 여기만 고치면 됩니다. (단가: 2026-12-22 판매 페이지, VAT 별도) */
 const dm = n => `https://www.devicemart.co.kr/goods/view?no=${n}`, vc = n => `https://vctec.co.kr/product/detail.html?product_no=${n}`;
-/* t = 테스트 1세트, f = 10명 전체. q 살 수량, own 이미 있음, g 주문 묶음 */
+/* 세 과목 모두 10명씩 수강, 장비 10세트를 함께 사용하는 기준(f). q 살 수량, own 이미 있음, g 주문 묶음. t 는 교수용 1세트만 살 때의 값(지금은 쓰지 않음) */
 const BUNDLE = { a: "부품과 배선", b: "공구", c: "통신과 센서", d: "Jetson 주변기기" };
 const PARTS = [
- {id:"kit",g:"a",name:"아두이노 꽉찬키트",p:35000,url:dm(1324334),t:{q:1,note:"SZH-EK100. 브레드보드, 점퍼선, LED 3색 15개, 저항 30개, 초음파 센서, 릴레이, 보관함이 모두 들어 있음. 아두이노 보드는 없는 키트"},f:{q:10,name:"기초 전자부품 키트",p:9000,url:dm(1327253),note:"KT0019. 브레드보드, 점퍼선, LED 4색 40개, 저항 80개. 초음파와 릴레이는 보유품을 쓰므로 싼 키트로 1인 1세트"}},
+ {id:"kit",g:"a",name:"아두이노 꽉찬키트",p:35000,url:dm(1324334),t:{q:1,note:"SZH-EK100. 브레드보드, 점퍼선, LED 3색 15개, 저항 30개, 초음파 센서, 릴레이, 보관함이 모두 들어 있음. 아두이노 보드는 없는 키트"},f:{q:10,name:"기초 전자부품 키트",p:9000,url:dm(1327253),note:"KT0019. 브레드보드, 점퍼선, LED 4색 40개, 저항 80개. 1인 1세트"}},
  {id:"mf",g:"a",name:"점퍼선 M/F 40가닥",u:"묶음",p:850,url:dm(1321195),t:{q:2,note:"보드와 모듈을 바로 잇는 선. 키트에는 10가닥만 들어 있어 추가"},f:{q:10,note:"보드와 모듈을 바로 잇는 선. 1인 1묶음"}},
  {id:"r120",g:"a",name:"120Ω 저항",p:40,url:dm(1997),t:{q:20},f:{q:50},note:"RS-485와 CAN의 양 끝에 다는 저항. 키트에 없어서 따로 구매"},
  {id:"lan",g:"a",name:"랜 케이블 2m (단선)",p:1400,url:dm(14612009),t:{q:2,note:"하나는 잘라서 버스선으로, 하나는 Jetson 인터넷용"},f:{q:15,note:"5개는 잘라서 버스선으로, 10개는 Jetson 인터넷용"}},
@@ -29,7 +29,7 @@ const PARTS = [
 ];
 PARTS.forEach(p => p.base = { q: 0, own: 0, qty: "", hot: p.bad || "", need: p.need || "", note: p.note || "", name: p.name, p: p.p, url: p.url || "" });
 let MODE = "t"; const setMode = m => { MODE = m == "f" ? "f" : "t"; PARTS.forEach(p => Object.assign(p, p.base, p[MODE], { no: ((p[MODE].url ?? p.base.url).match(/no=(\d+)/) || [])[1] })); };
-try { setMode(localStorage.getItem("lec-mode")); } catch (e) { setMode("t"); }
+setMode("f");
 const keyOf = i => MODE == "t" ? "t-" + i : i;
 /* 따로 사지 않는 장비 */
 const OWNED = {sonar:"초음파 센서",relay:"릴레이 모듈",jetson:"Jetson Nano",cam:"카메라 모듈"};
