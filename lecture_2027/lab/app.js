@@ -2,20 +2,20 @@
 const MINE = COURSE.parts.map(i => P[i]), shared = COURSE.shared || [], enc8 = s => [...new TextEncoder().encode(s)];
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`), won = n => n.toLocaleString("ko-KR") + "원";
 const N = MINE.length, byId = Object.fromEntries(LABS.map(l => [l.id, l])), S = {}; LABS.forEach(l => S[l.id] = Object.fromEntries(l.c.map(c => [c.k, c.v])));
-let have = {}, own = i => i in have ? !!have[i] : !!P[i].own, lab = LABS[0], tab = "say", view = "lab", flt = "all", sel = null, token = null, done = {}, can = false, col = null, busy = {};
+let have = {}, own = i => keyOf(i) in have ? !!have[keyOf(i)] : !!P[i].own, lab = LABS[0], tab = "say", view = "lab", flt = "all", sel = null, token = null, done = {}, can = false, col = null, busy = {};
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
 done = store.get("lec-done-" + COURSE.id);
 
 const note = s => $("save").textContent = s;
 async function check(id, v) {
-  have[id] = +v; paint(); if (!col) { if (!store.set("lec-have", have)) note("이 브라우저가 저장을 막고 있어 새로 열면 체크가 사라집니다."); return; }
+  id = keyOf(id); have[id] = +v; paint(); if (!col) { if (!store.set("lec-have", have)) note("이 브라우저가 저장을 막고 있어 새로 열면 체크가 사라집니다."); return; }
   if (id in busy) { busy[id] = v; return; } busy[id] = v;
   try { let w; do { w = busy[id]; await col.doc(id).set({ have: w }); } while (busy[id] !== w); delete busy[id]; }
   catch (e) { delete busy[id]; have[id] = +!v; if (e.code == "invalid_argument") { can = false; note("보기 전용이라 체크를 저장할 수 없습니다."); } else note("저장하지 못했습니다. 잠시 뒤 다시 체크해 주세요."); paint(); }
 }
 const cnt = ids => ids.filter(own).length, pc = (a, b) => b ? Math.round(a / b * 100) : 100;
 const chk = (id, where) => `<input type="checkbox" id="${where}-${id}" data-p="${id}" ${own(id) ? "checked" : ""} ${can ? "" : "disabled"}>`;
-const amount = p => p.q ? p.q + (p.u || "개") : p.qty, buy = p => p.q && !shared.includes(p.id), kind = p => shared.includes(p.id) ? "함께 사용" : p.make ? "직접 만들기" : p.school ? "학교 확인" : p.own ? "보유" : "";
+const amount = p => p.q ? p.q + (p.u || "개") : p.qty, buy = p => p.q && !shared.includes(p.id), kind = p => shared.includes(p.id) ? "함께 사용" : p.make ? "직접 만들기" : p.school ? "학교 확인" : p.own ? "보유" : p.need || "";
 
 /* ---------- 그리기 ---------- */
 function paint() {
@@ -26,14 +26,14 @@ function paint() {
   document.querySelectorAll(".row").forEach(e => { const h = own(e.dataset.r); e.classList.toggle("ok", h); e.hidden = flt == "no" ? h : flt == "yes" ? !h : false; });
   $("ready").innerHTML = LABS.map(l => { const k = pc(cnt(l.parts), l.parts.length); return `<button data-go="${l.id}"><b>${l.t}: ${l.n}</b><div class="bar"><i style="width:${k}%"></i></div><span>${k}%</span></button>`; }).join("");
   document.querySelectorAll("#strip button").forEach(b => { const l = byId[b.dataset.l], c = cnt(l.parts); b.querySelector(".r").textContent = !l.parts.length ? "재료 없이 가능" : c == l.parts.length ? "재료 준비 끝" : `재료 ${c}/${l.parts.length}`; b.classList.toggle("done", !!done[l.id]); b.setAttribute("aria-current", l == lab); });
-  const m = $("t-mat"); if (m) m.textContent = lab.parts.length ? `재료 ${cnt(lab.parts)}/${lab.parts.length}` : "재료 없음"; const h = $("m-head"); if (h) head(); Bench.marks(Object.fromEntries(MINE.map(p => [p.id, own(p.id)])), sel);
+  const m = $("t-mat"); if (m) m.textContent = lab.parts.length ? `재료 ${cnt(lab.parts)}/${lab.parts.length}` : "재료 없음"; const h = $("m-head"); if (h) head(); Bench.marks({ car: 1, ...Object.fromEntries(Object.keys(OWNED).map(k => [k, 1])), ...Object.fromEntries(MINE.map(p => [p.id, own(p.id)])) }, sel);
 }
 const head = () => { const a = cnt(lab.parts), b = lab.parts.length; $("m-head").innerHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><b>${!b ? "컴퓨터와 인터넷만 있으면 됩니다" : a == b ? "이 실습은 바로 할 수 있습니다" : `${b - a}종이 더 필요합니다`}</b><b>${pc(a, b)}%</b></div><div class="bar"><i style="width:${pc(a, b)}%"></i></div>`; };
 function pane() {
   $("tabs").innerHTML = [["say", "설명"], ["wire", "배선"], ["mat", ""]].map(([k, t]) => `<button role="tab" id="t-${k}" data-t="${k}" aria-selected="${tab == k}">${t}</button>`).join("");
   $("pane").innerHTML = tab == "say" ? `<h2>${lab.n}</h2><p>${lab.say}</p><h3>실행하면서 볼 것</h3><ul>${lab.see.map(s => `<li>${s}</li>`).join("")}</ul><h3>바꿔 보기</h3><p>${lab.try}</p>`
     : tab == "wire" ? `<h2>어디와 어디를 잇나</h2><table><thead><tr><th>여기서</th><th>여기로</th><th>방법</th></tr></thead><tbody>${lab.wire.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="warn">${lab.warn}</p>${COURSE.pins ? `<p class="sm" style="margin-top:10px">${COURSE.pins}</p>` : ""}`
-      : `<h2>필요한 재료</h2><div id="m-head" style="margin-bottom:10px"></div>${lab.parts.map(i => `<div class="need ${sel == i ? "hit" : ""}" data-n="${i}">${chk(i, "l")}<label for="l-${i}">${P[i].name}</label><span>${shared.includes(i) ? "" : amount(P[i])}${kind(P[i]) ? (shared.includes(i) ? "" : "<br>") + kind(P[i]) : ""}</span></div>`).join("")}<p class="sm" style="margin-top:10px">수량은 수업 전체(10명) 기준입니다. 체크하면 전체 준비율에도 반영되고, 다른 과목에서 함께 쓰는 재료도 같이 체크됩니다.</p>`;
+      : `<h2>필요한 재료</h2><div id="m-head" style="margin-bottom:10px"></div>${lab.parts.map(i => `<div class="need ${sel == i ? "hit" : ""}" data-n="${i}">${chk(i, "l")}<label for="l-${i}">${P[i].name}</label><span>${shared.includes(i) ? "" : amount(P[i])}${kind(P[i]) ? (shared.includes(i) ? "" : "<br>") + kind(P[i]) : ""}</span></div>`).join("")}<p class="sm" style="margin-top:10px">${lab.have?.length ? `이미 있는 장비: ${lab.have.map(i => OWNED[i]).join(", ")}. ` : ""}수량은 ${MODE == "t" ? "테스트 1세트" : "10명 전체"} 기준입니다. 체크하면 전체 준비율에도 반영되고, 다른 과목에서 함께 쓰는 재료도 같이 체크됩니다.</p>`;
   paint();
 }
 window.pickPart = p => { sel = sel == p ? null : p; tab = "mat"; pane(); document.querySelector(`[data-n="${p}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
@@ -41,7 +41,7 @@ const KW = { py: "import|from|as|while|for|in|if|elif|else|and|or|not|def|class|
 /* 부품 정보 팝업 */
 function pop(kind) {
   const b = $("pop"), i = INFO[kind]; b.hidden = !i; if (!i) return; const p = i.part && COURSE.parts.includes(i.part) ? P[i.part] : null;
-  b.innerHTML = `<button id="pop-x" aria-label="닫기">×</button><h3>${i.t}</h3><p>${i.d}</p>${i.s ? `<dl>${i.s.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}${i.w ? `<p class="tipbox">${i.w}</p>` : ""}${p ? `<div class="pf">${chk(p.id, "p")}<label for="p-${p.id}">${p.school ? "학교에 있음" : p.own ? "보유함" : "구매함"} <small>${shared.includes(p.id) ? "함께 사용" : amount(p)}</small></label>${p.url ? `<a href="${p.url}" target="_blank" rel="noopener">상품 보기</a>` : ""}</div>` : ""}`;
+  b.innerHTML = `<button id="pop-x" aria-label="닫기">×</button><h3>${i.t}</h3><p>${i.d}</p>${i.s ? `<dl>${i.s.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` : ""}${i.w ? `<p class="tipbox">${i.w}</p>` : ""}${p ? `<div class="pf">${chk(p.id, "p")}<label for="p-${p.id}">${p.school ? "학교에 있음" : p.own ? "보유함" : p.need ? "준비됨" : "구매함"} <small>${shared.includes(p.id) ? "함께 사용" : amount(p)}</small></label>${p.url ? `<a href="${p.url}" target="_blank" rel="noopener">상품 보기</a>` : ""}</div>` : ""}`;
   $("pop-x").onclick = () => Bench.pick(null); if (p) { sel = p.id; } else sel = null; if (tab == "mat") pane(); else paint(); spot();
 }
 function spot() { const b = $("pop"); if (b.hidden || innerWidth < 640) { b.style.left = b.style.top = ""; return; } const s = Bench.spot(); if (!s) return; const st = $("stage"), W = st.clientWidth, H = st.clientHeight, w = b.offsetWidth, h = b.offsetHeight; let x = s[0] + 28; if (x + w > W - 8) x = s[0] - w - 28; x = Math.max(8, Math.min(W - w - 8, x)); b.style.left = x + "px"; b.style.top = Math.max(8, Math.min(H - h - 8, s[1] - h / 2)) + "px"; }
@@ -90,7 +90,7 @@ async function start() {
 $("run").onclick = () => token ? (halt(), log("멈춤", "hint")) : start();
 function open(id) {
   halt(); lab = byId[id]; sel = null; scr = []; const chars = s => enc8(s).map((c, i) => [hx(c), s[i]]), f = COURSE.first?.[id];
-  if (f) sig(f[0], f[1], enc8(f[2]), chars(f[2])); else if (lab.idle) lab.idle({ draw, sig }, S[id]); else if (lab.c.some(c => ["spd", "f", "pid"].includes(c.k))) sig("속도 명령 메시지", "can", { id: 0x100, d: [50] }, canF(0x100, [50], "속도 명령")); else { const q = mb(1, 4, w16(1), w16(2)); sig("PC의 요청", "diff", q, reqF(q, 1, 2)); }
+  if (f) sig(f[0], f[1], enc8(f[2]), chars(f[2])); else if (lab.idle) lab.idle({ draw, sig }, S[id]); else if (lab.c.some(c => ["spd", "f", "pid", "lim"].includes(c.k))) sig("속도 명령 메시지", "can", { id: 0x100, d: [50] }, canF(0x100, [50], "속도 명령")); else { const q = mb(1, 4, w16(1), w16(2)); sig("PC의 요청", "diff", q, reqF(q, 1, 2)); }
   scene(); fields(); code(); pane(); $("mon").innerHTML = `<p class="hint idle">실행을 누르면 신호가 흐르고 결과가 여기에 나옵니다.</p>`; const b = document.querySelector(`[data-l="${id}"]`), st = $("strip"); st.scrollTo({ left: b.offsetLeft - st.offsetLeft - 40, behavior: "smooth" });
 }
 function show(v) { view = v; $("v-lab").hidden = v != "lab"; $("v-mat").hidden = v != "mat"; $("n-lab").toggleAttribute("aria-current", 0); for (const k of ["lab", "mat"]) k == v ? $("n-" + k).setAttribute("aria-current", "page") : $("n-" + k).removeAttribute("aria-current"); if (v == "mat") halt(); }
@@ -98,10 +98,12 @@ function route() { const h = location.hash.slice(1); if (h == "materials") show(
 const nav = h => { if (location.hash == "#" + h) route(); else location.hash = h; };
 
 $("cnote").textContent = COURSE.note;
+const modeUI = () => { $("mode").innerHTML = [["t", "테스트 1세트"], ["f", "10명 전체"]].map(([k, t]) => `<button data-m="${k}" aria-pressed="${k == MODE}">${t}</button>`).join(""); $("ownd").textContent = `사진으로 확인한 보유 장비는 이 목록에서 뺐습니다: ${COURSE.have.map(i => OWNED[i]).join(", ")}.` + (MODE == "f" && COURSE.have.includes("jetson") ? " Jetson Nano는 7~8대라 10명이 한 대씩 쓰려면 2~3대가 모자랍니다." : ""); };
+$("mode").onclick = e => { const m = e.target.dataset.m; if (!m) return; setMode(m); try { localStorage.setItem("lec-mode", m); } catch (e) { } modeUI(); list(); pane(); paint(); };
 $("strip").innerHTML = LABS.map(l => `<button data-l="${l.id}"><b>${l.t}</b><small>${l.wk}, ${l.n}</small><small class="r"></small></button>`).join("");
-const row = p => `<div class="row" data-r="${p.id}">${chk(p.id, "m")}<label for="m-${p.id}"><b>${p.name}</b></label><div class="q">${shared.includes(p.id) ? "함께 사용" : amount(p)}${buy(p) ? `<br><span class="sm">${won(p.p * p.q)}</span>` : ""}</div><div class="d"><span>${shared.includes(p.id) ? "피지컬 AI 네트워크 과목에서 산 것을 함께 사용" : p.note}</span>${p.hot && buy(p) ? `<span class="hot">${p.hot}</span>` : ""}${p.url ? `<a href="${p.url}" target="_blank" rel="noopener">상품 페이지</a>` : ""}<span>실습 ${LABS.map((l, i) => l.parts.includes(p.id) ? `<button data-go="${l.id}">${l.t}</button>` : "").filter(Boolean).join(" ")}</span></div></div>`;
-$("list").innerHTML = [["살 재료", MINE.filter(buy)], ["이미 있거나 함께 쓸 재료", MINE.filter(p => !buy(p) && !p.school)], ["학교에서 찾거나 만들 재료", MINE.filter(p => p.school)]].filter(g => g[1].length).map(([t, a]) => `<section class="card grp"><h2>${t} <span class="sm">${a.length}종${buy(a[0]) ? `, 모두 ${won(a.reduce((s, p) => s + p.p * p.q, 0))}` : ", 있는 것을 확인하면 체크"}</span></h2>${a.map(row).join("")}</section>`).join("");
-$("flt").innerHTML = [["all", "전체"], ["no", "아직 없는 것"], ["yes", "준비된 것"]].map(([k, t]) => `<button data-f="${k}" aria-pressed="${k == flt}">${t}</button>`).join("");
+const row = p => `<div class="row" data-r="${p.id}">${chk(p.id, "m")}<label for="m-${p.id}"><b>${p.name}</b></label><div class="q">${amount(p)}${buy(p) ? `<br><span class="sm">${won(p.p * p.q)}</span>` : ""}</div><div class="d"><span>${shared.includes(p.id) ? `${LECTURE[COURSE.from?.[p.id] || "physical"].title} 과목의 것을 함께 사용` : p.note}</span>${p.hot && (buy(p) || p.need) ? `<span class="hot">${p.hot}</span>` : ""}${p.url ? `<a href="${p.url}" target="_blank" rel="noopener">상품 페이지</a>` : ""}<span>실습 ${LABS.map((l, i) => l.parts.includes(p.id) ? `<button data-go="${l.id}">${l.t}</button>` : "").filter(Boolean).join(" ")}</span></div></div>`;
+const list = () => $("list").innerHTML = [["살 재료", MINE.filter(buy)], ["먼저 확인할 것", MINE.filter(p => p.need && !shared.includes(p.id))], ["이미 있거나 함께 쓸 재료", MINE.filter(p => !buy(p) && !p.school && !(p.need && !shared.includes(p.id)))], ["학교에서 찾거나 만들 재료", MINE.filter(p => p.school)]].filter(g => g[1].length).map(([t, a]) => `<section class="card grp"><h2>${t} <span class="sm">${a.length}종${buy(a[0]) ? `, 모두 ${won(a.reduce((s, p) => s + p.p * p.q, 0))}` : ", 있는 것을 확인하면 체크"}</span></h2>${a.map(row).join("")}</section>`).join("");
+modeUI(); list(); $("flt").innerHTML = [["all", "전체"], ["no", "아직 없는 것"], ["yes", "준비된 것"]].map(([k, t]) => `<button data-f="${k}" aria-pressed="${k == flt}">${t}</button>`).join("");
 document.addEventListener("change", e => { if (e.target.dataset.p) check(e.target.dataset.p, e.target.checked); });
 document.addEventListener("click", e => { const t = e.target.closest("[data-l],[data-t],[data-f],[data-go]"); if (!t) return; const d = t.dataset; if (d.l) nav(d.l); if (d.go) { tab = "mat"; nav(d.go); scrollTo(0, 0); } if (d.t) { tab = d.t; pane(); } if (d.f) { flt = d.f; $("flt").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b == t)); paint(); } });
 $("n-lab").onclick = () => nav(lab.id); $("n-mat").onclick = $("gauge").onclick = () => nav("materials");
@@ -113,7 +115,7 @@ addEventListener("hashchange", route);
   note("저장된 체크를 불러오는 중입니다."); const late = setTimeout(() => note("저장된 체크를 아직 불러오지 못했습니다. 연결을 확인해 주세요."), 10000);
   const db = await claude.use("db"); if (!db) { clearTimeout(late); have = store.get("lec-have"); can = true; note("체크는 이 브라우저에만 저장됩니다."); return paint(); }
   const user = await claude.use("user"); let ed = null; try { ed = await user?.canEdit?.(); } catch (e) { }
-  col = db.collection("parts"); col.onSnapshot(q => { const h = {}; q.docs.forEach(d => { if (P[d.id]) h[d.id] = +!!d.data().have; }); for (const k in busy) h[k] = +busy[k]; have = h; if (!q.metadata.fromCache) { clearTimeout(late); can = ed !== false; note(can ? "체크하면 바로 저장되고, 다른 기기에서도 보입니다." : "보기 전용입니다. 체크는 편집 권한이 있는 사람만 바꿀 수 있습니다."); } paint(); }, () => { clearTimeout(late); can = false; note("저장소 연결이 끊겼습니다. 페이지를 다시 열어 주세요."); paint(); });
+  col = db.collection("parts"); col.onSnapshot(q => { const h = {}; q.docs.forEach(d => { if (P[d.id.replace(/^t-/, "")]) h[d.id] = +!!d.data().have; }); for (const k in busy) h[k] = +busy[k]; have = h; if (!q.metadata.fromCache) { clearTimeout(late); can = ed !== false; note(can ? "체크하면 바로 저장되고, 다른 기기에서도 보입니다." : "보기 전용입니다. 체크는 편집 권한이 있는 사람만 바꿀 수 있습니다."); } paint(); }, () => { clearTimeout(late); can = false; note("저장소 연결이 끊겼습니다. 페이지를 다시 열어 주세요."); paint(); });
 })();
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({ S, tab }));
 const boot = d => { if (d?.S) for (const k in d.S) if (S[k]) Object.assign(S[k], d.S[k]); if (d?.tab) tab = d.tab; route(); }; hot?.ready ? hot.ready(boot) : boot(hot?.data);

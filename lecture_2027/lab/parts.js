@@ -1,46 +1,38 @@
 /* 세 과목의 모든 재료. 수량이나 단가가 바뀌면 여기만 고치면 됩니다. (단가: 2026-12-22 판매 페이지, VAT 별도) */
 const dm = n => `https://www.devicemart.co.kr/goods/view?no=${n}`, vc = n => `https://vctec.co.kr/product/detail.html?product_no=${n}`;
+/* t = 테스트 1세트, f = 10명 전체. q 는 살 수량, own 은 이미 있음 */
 const PARTS = [
- {id:"nucleo",no:1,name:"NUCLEO-F103RB",q:5,u:"대",p:58000,url:dm(1346033),note:"1인 1대. 모든 실습을 보드 한 대로 진행. 5대 보유, 5대 더 구매"},
- {id:"minib",no:2,name:"USB Mini-B 케이블",q:10,p:3000,url:dm(17177),note:"미니 5핀. 충전 전용이 아닌 데이터 케이블"},
- {id:"usb485",no:3,name:"USB-RS485 컨버터",q:12,p:2500,url:dm(1324926),note:"SZH-CVBE-023. 도착하면 PC 드라이버 인식부터 확인"},
- {id:"max485",no:4,name:"MAX485 모듈",q:12,p:1500,url:dm(1324924),note:"SZH-CVBE-013. 5V 전원"},
- {id:"usb232",no:5,name:"USB-RS232 케이블",q:5,p:9900,url:dm(10919842),note:"NEXT-RS232U20 1.8m"},
- {id:"usbcan",no:6,name:"USB-CAN 어댑터",q:6,p:23900,url:dm(16211434),note:"CANable. 120Ω 스위치 내장",hot:"납기 약 2주, 먼저 주문"},
- {id:"cantx",no:7,name:"CAN 트랜시버 모듈",q:12,p:5700,url:dm(15356280),note:"SN65HVD230. 보드의 120Ω 유무 확인",hot:"반품 불가"},
- {id:"sensor",no:8,name:"Modbus 온습도 센서",q:6,p:14200,url:vc(20702),note:"SHT20. 기본 주소 1, 9600bps",hot:"재고 문의 필요"},
- {id:"wago",no:9,name:"WAGO 커넥터 3구",q:40,p:500,url:dm(14954295),note:"221-413"},
- {id:"servo",no:10,name:"서보 모터 SG-90",q:12,p:1900,url:dm(1128421),note:"모터 역할"},
- {id:"logic",no:11,name:"로직 분석기",q:6,p:18000,url:dm(16128298),note:"WEACT-024, 24MHz 8채널. PulseView 사용",hot:"해외 배송 약 1주"},
- {id:"xiao",no:12,name:"XIAO ESP32S3 Sense",q:12,p:32500,url:vc(21655),note:"카메라와 마이크가 달린 보드",hot:"재고 문의 필요"},
- {id:"imu",no:13,name:"IMU 모듈 (MPU-6050)",q:12,p:4500,url:dm(1247052),note:"GY-521. 급제동과 충격을 숫자로 측정"},
- {id:"usbc",no:14,name:"USB-C 데이터 케이블",q:12,p:1100,url:dm(1386196),note:"충전과 데이터 겸용 1m"},
- {id:"jetson",no:15,name:"Jetson Nano (P3450)",own:1,qty:"보유 7~8대",note:"6대 필요. 더 살 필요 없음"},
- {id:"sd",no:16,name:"microSD 64GB",q:7,p:22600,url:dm(14825247),note:"Ubuntu와 ROS2 컨테이너를 담음"},
- {id:"adp5",no:17,name:"5V 4A 어댑터",q:6,p:7600,url:dm(12233458),note:"외경 5.5mm. J48 점퍼를 꽂아야 켜짐"},
- {id:"cam",no:18,name:"카메라 모듈 IMX219",q:7,p:24300,url:dm(15356307),note:"77도. 15핀 리본 케이블 포함 여부 문의",hot:"납기 약 2주, 반품 불가"},
- {id:"reader",no:19,name:"카드 리더기",q:5,p:4300,url:dm(15227464),note:"노트북에 슬롯이 있는 조는 불필요"},
- {id:"jumper",name:"점퍼선",school:1,qty:"1인 1묶음",note:"M/F, M/M"},
- {id:"bread",name:"브레드보드",school:1,qty:"1인 1개",note:"LED와 버튼, 가변저항을 꽂음"},
- {id:"led",name:"LED와 220~330Ω 저항",school:1,qty:"1인 1세트",note:"빨강, 노랑, 초록"},
- {id:"r120",name:"120Ω 저항",school:1,qty:"20개",note:"RS-485와 CAN의 종단저항"},
- {id:"pot",name:"가변저항 10kΩ",school:1,qty:"1인 1개",note:"충전 전류를 흉내 냄"},
- {id:"lan",name:"남는 랜선 (단선)",school:1,qty:"약 10m",note:"잘라서 꼬인 한 쌍을 버스선으로 사용"},
- {id:"tool",name:"정밀 드라이버, 스트리퍼",school:1,qty:"조당 1세트",note:"단자대 배선"},
- {id:"button",name:"푸시 버튼",school:1,qty:"1인 1개",note:"충격 감지와 표지판 인식 모드를 바꿈"},
- {id:"solder",name:"인두기, 납, 핀헤더",school:1,qty:"1세트",note:"방학 중 XIAO 핀헤더 납땜"},
- {id:"monitor",name:"모니터, HDMI, 키보드, 마우스",school:1,qty:"6세트",note:"Jetson 화면과 조작"},
- {id:"hub",name:"공유기나 허브, 랜 케이블 6개",school:1,qty:"1세트",note:"인터넷, 조끼리 통신"},
- {id:"jcap",name:"점퍼 캡 2.54mm",school:1,qty:"6개",note:"Jetson J48에 이미 꽂혀 있으면 불필요"},
- {id:"power",name:"멀티탭",school:1,qty:"조당 1개",note:"Jetson과 모니터 전원"},
- {id:"card3",name:"표지판 인쇄물 3종",school:1,make:1,qty:"6부",note:"직접 인쇄해서 코팅"},
- {id:"cardA4",name:"표지판, 신호등 인쇄물 A4",school:1,make:1,qty:"6세트",note:"직접 인쇄"},
+ {id:"nucleo",no:1,name:"NUCLEO-F103RB",u:"대",p:58000,url:dm(1346033),t:{own:1,qty:"1대",note:"보유한 5대 중 1대로 테스트. 세 과목에서 같은 보드를 사용"},f:{q:5,note:"1인 1대로 10대 필요. 5대 보유, 5대 더 구매. 세 과목에서 같은 보드를 사용"}},
+ {id:"minib",no:2,name:"USB Mini-B 케이블",p:3000,url:dm(17177),t:{q:1},f:{q:10},note:"미니 5핀. 충전 전용이 아닌 데이터 케이블"},
+ {id:"usb485",no:3,name:"USB-RS485 컨버터",p:2500,url:dm(1324926),t:{q:1},f:{q:12},note:"SZH-CVBE-023. 도착하면 PC 드라이버 인식부터 확인"},
+ {id:"cantx",no:4,name:"CAN 트랜시버 모듈",p:5700,url:dm(15356280),hot:"반품 불가",t:{q:2,note:"SN65HVD230. CAN은 상대가 있어야 해서 옆자리 연결까지 시험하려면 2개. 보드의 120Ω 유무 확인"},f:{q:12,note:"SN65HVD230. 1인 1개, 예비 2개. 보드의 120Ω 유무 확인"}},
+ {id:"sd",no:5,name:"microSD 64GB",u:"장",p:22600,url:dm(14825247),t:{q:1},f:{q:11},note:"Ubuntu와 ROS2 컨테이너를 담음. Jetson에 이미 꽂힌 카드가 있으면 사지 않아도 됨"},
+ {id:"adp5",no:6,name:"5V 4A 어댑터",p:7600,url:dm(12233458),t:{q:1},f:{q:10},note:"외경 5.5mm. J48 점퍼를 꽂아야 켜짐. Jetson에 쓰던 것이 있으면 사지 않아도 됨"},
+ {id:"reader",no:7,name:"카드 리더기",p:4300,url:dm(15227464),t:{q:1},f:{q:2},note:"노트북에 microSD 슬롯이 있으면 불필요"},
+ {id:"mydaq",name:"NI myDAQ",t:{own:1,qty:"1대",note:"보유한 1대로 테스트"},f:{need:"구매 예정",qty:"10대 중 1대 보유",note:"나머지 9대는 구매 예정이라 합계에서 뺌",hot:"판매 종료 일정 확인"}},
+ {id:"jumper",name:"점퍼선",school:1,t:{qty:"1묶음"},f:{qty:"10묶음"},note:"M/F, M/M"},
+ {id:"bread",name:"브레드보드",school:1,t:{qty:"1개"},f:{qty:"10개"},note:"LED를 꽂음"},
+ {id:"led",name:"LED와 220~330Ω 저항",school:1,t:{qty:"1세트"},f:{qty:"10세트"},note:"빨강, 노랑, 초록"},
+ {id:"r120",name:"120Ω 저항",school:1,t:{qty:"4개"},f:{qty:"20개"},note:"RS-485와 CAN의 종단저항"},
+ {id:"lan",name:"남는 랜선 (단선)",school:1,t:{qty:"약 2m"},f:{qty:"약 15m"},note:"잘라서 꼬인 한 쌍을 버스선으로 사용"},
+ {id:"tool",name:"정밀 드라이버, 스트리퍼",school:1,t:{qty:"1세트"},f:{qty:"5세트"},note:"단자대 배선"},
+ {id:"monitor",name:"모니터, HDMI, 키보드, 마우스",school:1,t:{qty:"1세트"},f:{qty:"10세트"},note:"Jetson 화면과 조작. 실습실 PC의 것을 옮겨 꽂아도 됨"},
+ {id:"hub",name:"공유기나 허브, 랜 케이블",school:1,t:{qty:"1세트"},f:{qty:"16포트 1대, 케이블 10개"},note:"인터넷, 옆자리와 통신"},
+ {id:"jcap",name:"점퍼 캡 2.54mm",school:1,t:{qty:"1개"},f:{qty:"10개"},note:"Jetson J48에 이미 꽂혀 있으면 불필요"},
+ {id:"power",name:"멀티탭",school:1,t:{qty:"1개"},f:{qty:"5개"},note:"Jetson과 모니터 전원"},
+ {id:"cardA4",name:"표지판, 신호등 인쇄물 A4",school:1,make:1,t:{qty:"1세트"},f:{qty:"10세트"},note:"직접 인쇄. 두 과목에서 같은 그림을 사용"},
 ];
+PARTS.forEach(p => p.base = p.note);
+let MODE = "t"; const setMode = m => { MODE = m == "f" ? "f" : "t"; PARTS.forEach(p => Object.assign(p, { q: 0, own: 0, qty: "", need: "", note: p.base, hot: p.id == "cantx" ? "반품 불가" : "" }, p[MODE])); };
+try { setMode(localStorage.getItem("lec-mode")); } catch (e) { setMode("t"); }
+const keyOf = i => MODE == "t" ? "t-" + i : i;
+/* 2026-12-22 사진으로 확인한 보유 장비. 살 재료와 준비율에 넣지 않습니다 */
+const OWNED = {rs485m:"빨간 RS-485 모듈",sonar:"초음파 센서 HC-SR04",enc:"로터리 엔코더",relay:"릴레이 모듈",oled:"OLED 화면",jetson:"Jetson Nano",cam:"카메라 모듈"};
 const P = Object.fromEntries(PARTS.map(p => [p.id, p]));
 const LECTURE = {
- physical:{title:"피지컬 AI 네트워크",parts:["nucleo","minib","usb485","max485","usb232","usbcan","cantx","sensor","wago","servo","logic","jumper","bread","led","r120","pot","lan","tool"]},
- embedded:{title:"임베디드 AI개론",parts:["xiao","imu","usbc","jumper","bread","led","button","solder","card3"]},
- robot:{title:"로봇운영체계 및 프로그래밍",parts:["cam","sd","adp5","reader","jetson","nucleo","minib","servo","monitor","hub","jcap","power","led","jumper","bread","cardA4"],shared:["nucleo","minib","servo"]},
+ physical:{title:"피지컬 AI 네트워크",parts:["nucleo","minib","usb485","cantx","mydaq","jumper","bread","led","r120","lan","tool"],have:["rs485m","sonar","enc","relay"]},
+ embedded:{title:"임베디드 AI개론",parts:["nucleo","minib","sd","adp5","monitor","jcap","power","jumper","bread","led","cardA4"],have:["sonar","oled","jetson","cam"],shared:["nucleo","minib","sd","adp5"],from:{sd:"robot",adp5:"robot"}},
+ robot:{title:"로봇운영체계 및 프로그래밍",parts:["sd","adp5","reader","nucleo","minib","monitor","hub","jcap","power","led","jumper","bread","cardA4"],have:["jetson","cam","relay","oled"],shared:["nucleo","minib"]},
 };
 /* 표지판 그림: 화면, 3D, 인식 계산이 함께 씁니다 */
 function Sign(q, k, x, y, r) {
