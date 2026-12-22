@@ -186,12 +186,12 @@ void loop() {
 }`,
  async run(x,S){if(x.first){x.line(10);x.log("모델 준비됨");await x.wait(300);}const a=motion(S.k,S.noise);x.line(14);await drive(x,a);await x.go("i2c","#4b5fe8",350);x.line(16);const p=LABS[4].show(x,a),k=p.indexOf(Math.max(...p));await x.wait(400);x.line(19);x.call("ol","text",WARN[k],Math.round(p[k]*100)+"%",WC[k]);x.line(20);x.call("ld","set",LEDI[k]);x.line(23);x.log(`${KIND[k]} ${p[k].toFixed(2)}`,k==S.k?"":"err");if(k!=S.k)x.log(`실제로는 ${KIND[S.k]}이었습니다`,"hint");await x.wait(700);}},
 
-{id:"camera",t:"카메라",n:"사진 크기와 메모리",wk:"9주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","screen","km","hdmi","jcap","power","cardA4"],have:["jetson","cam"],
+{id:"camera",t:"카메라",n:"사진 크기와 메모리",wk:"9주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","screen","km","hdmi","jcap","power","cardA4","jetson","cam"],
  say:"사진은 숫자가 아주 많은 표입니다. Nucleo의 메모리는 20KB뿐이라 사진 한 장도 담기 어렵습니다. 그래서 후반부의 영상 AI는 메모리가 4GB인 Jetson Nano에서 합니다.",
  see:["사진 크기를 바꾸면 필요한 메모리가 얼마나 커지는지","96×96 흑백으로도 표지판을 알아볼 수 있는지"],
  try:"320×240 컬러로 바꿔 보세요. 사진 한 장이 Nucleo 메모리의 11배가 넘습니다.",
  wire:[["카메라 리본 케이블","Jetson J13","전원을 끄고, 금색 접점이 방열판 쪽"],["HDMI","모니터","사진 확인"]],
- warn:"보유한 카메라가 Jetson에서 켜지는지 먼저 확인합니다. ls /dev/video0 에 장치가 나와야 합니다.",
+ warn:"카메라가 켜지는지 먼저 확인합니다. ls /dev/video0 에 장치가 나와야 합니다.",
  c:[{k:"sz",l:"사진 크기",o:[[96,"96×96"],[320,"320×240"],[640,"640×480"]],v:96},{k:"col",l:"색",o:[[1,"흑백"],[3,"컬러"]],v:1}],
  pic(S){const W=S.sz,H=W==96?96:W*3/4,[c,q]=cv(W,H);q.fillStyle="#a9c4d8";q.fillRect(0,0,W,H);q.fillStyle="#7d9a72";q.fillRect(0,H*.6,W,H);q.fillStyle="#6b7078";q.beginPath();q.moveTo(W*.3,H);q.lineTo(W*.46,H*.6);q.lineTo(W*.54,H*.6);q.lineTo(W*.9,H);q.fill();q.fillStyle="#8a93a5";q.fillRect(W*.7,H*.45,W*.03,H*.45);Sign(q,"stop",W*.715,H*.33,H*.2);if(S.col==1){const d=q.getImageData(0,0,W,H);for(let i=0;i<d.data.length;i+=4){const v=.3*d.data[i]+.59*d.data[i+1]+.11*d.data[i+2];d.data[i]=d.data[i+1]=d.data[i+2]=v;}q.putImageData(d,0,0);}return c;},
  mon:c=>(q,w,h)=>{q.fillStyle="#1b1f38";q.fillRect(0,0,w,h);const H=h-24,W=H*c.width/c.height;q.imageSmoothingEnabled=false;q.drawImage(c,(w-W)/2,12,W,H);q.imageSmoothingEnabled=true;},
@@ -208,7 +208,7 @@ ${S.col==1?"    small = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)\n":""}    print(
     cv2.waitKey(500)`,
  async run(x,S){if(x.first){x.call("jt","pw",1);x.line(4);x.log("카메라 준비됨");await x.wait(400);}const H=S.sz==96?96:S.sz*3/4,o=S.col==1?0:-1;x.line(6);await x.go("see","#4b5fe8",500);await x.go("csi","#ff8a3d",350);x.line(7);LABS[5].idle(x,S);x.line(9+o);x.log(`(${H}, ${S.sz}${S.col==1?"":", 3"}) ${S.sz*H*S.col} 바이트`);x.line(10+o);await x.go("hdmi","#1f9d6b",400);await x.wait(900);}},
 
-{id:"sign",t:"표지판 인식",n:"정지, 30, 직진 구분",wk:"10~12주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","screen","km","hdmi","jcap","power","cardA4"],have:["jetson","cam"],
+{id:"sign",t:"표지판 인식",n:"정지, 30, 직진 구분",wk:"10~12주",lang:"py",ct:"Jetson에서 실행하는 Python",parts:["sd","adp5","screen","km","hdmi","jcap","power","cardA4","jetson","cam"],
  say:"Colab에서 처음부터 만든 작은 CNN 모델을 Jetson에 옮겨 표지판 3종을 구분합니다. 이 화면은 96×96 사진을 실제로 만들어 견본과 닮은 정도를 계산합니다. 수업에서는 이 자리에 내 모델이 들어갑니다.",
  see:["멀어지거나 어두워지면 확신이 떨어지는 것","표지판이 없을 때 없음이라고 답하는 것의 중요성"],
  try:"거리를 150cm까지 늘리고 밝기를 낮춰 보세요. 어디서부터 틀리는지 기록하면 그것이 신뢰도 시험입니다.",
@@ -260,7 +260,7 @@ while True:
     print(name, round(score, 2))`,
  async run(x,S){const sp=LABS[7].spec(LABS[7].wave(S.s));x.line(6);for(let i=1;i<=8;i++){if(S.s!="quiet"&&i%2)x.go("see","#ff8a3d",500).catch(()=>{});LABS[7].show(x,sp,i/8);await x.wait(220);}x.line(8);await x.wait(350);x.line(9);await x.wait(400);x.line(10);const best=sp.map(c=>c.indexOf(Math.max(...c))),z=sp.flat(),loud=Math.max(...z);const on=best.filter((b,i)=>sp[i][b]>.5),mean=on.reduce((a,b)=>a+b,0)/(on.length||1),sd=Math.sqrt(on.reduce((a,b)=>a+(b-mean)**2,0)/(on.length||1));x.log(loud<.5?"조용함":mean>24&&sd>4?"사이렌":sd<2.6&&mean>11?"경적":"말소리");await x.wait(1000);}},
 
-{id:"adas",t:"ADAS 박스",n:"눈과 거리 감각을 하나로",wk:"14주",lang:"ino",parts:["nucleo","minib","sd","adp5","jcap","power","kit","mf","cardA4","oled"],have:["sonar","jetson","cam"],
+{id:"adas",t:"ADAS 박스",n:"눈과 거리 감각을 하나로",wk:"14주",lang:"ino",parts:["nucleo","minib","sd","adp5","jcap","power","kit","mf","cardA4","oled","jetson","cam"],have:["sonar"],
  say:"지금까지 만든 두 모델을 합칩니다. Jetson은 카메라로 표지판을 알아보고 번호를 USB로 보냅니다. Nucleo는 초음파로 앞차를 살피면서 더 위험한 쪽을 골라 화면과 LED로 알립니다.",
  see:["두 컴퓨터가 일을 나누고 숫자 하나로 소통하는 것","여러 결과가 겹칠 때 위험한 것부터 알리는 규칙"],
  try:"직진 표지판을 보여 주면서 앞차를 급정거시켜 보세요. 표지판은 괜찮아도 급정거 경고가 먼저 나옵니다.",

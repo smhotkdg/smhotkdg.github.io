@@ -39,8 +39,8 @@ while True:
    else{x.line(8);await x.wait(900);x.line(9);x.log("b''   보드가 알아듣지 못함 (속도 불일치)","err");}
    x.line(10);await x.wait(900);} } },
 
-{id:"rs232",t:"RS-232",n:"전압으로 글자 만들기",wk:"4주",parts:["mydaq","kit","mf"],
- say:"예전 장비와 공장 기계는 +와 -를 오가는 큰 전압으로 말합니다. myDAQ로 그 전압을 직접 만들고, 다시 재서 글자로 되돌립니다. 보드는 쓰지 않습니다.",
+{id:"rs232",t:"RS-232",n:"전압으로 글자 만들기",wk:"4주, 시연",parts:["mydaq","kit","mf"],
+ say:"예전 장비와 공장 기계는 +와 -를 오가는 큰 전압으로 말합니다. myDAQ로 그 전압을 직접 만들고, 다시 재서 글자로 되돌립니다. myDAQ 한 대로 교수가 시연합니다.",
  see:["0은 +전압, 1은 -전압이 되는 것","잰 전압에서 글자를 다시 찾아내는 과정"],
  try:"전압을 2V로 낮춰 보세요. RS-232는 3V보다 작으면 0인지 1인지 정하지 않아서 글자를 읽지 못합니다.",
  wire:[["myDAQ AO 0","myDAQ AI 0+","점퍼선 한 가닥"],["myDAQ AGND","myDAQ AI 0-","점퍼선 한 가닥"],["myDAQ USB","PC","NI 드라이버 설치 확인"]],
@@ -119,13 +119,13 @@ while True:
    await x.go("-bus1","#1f9d6b");await x.go("-usb","#1f9d6b");x.log("받음  "+H(a));x.line(9);x.log(`${(t/10).toFixed(1)} cm ${h?"주차됨":"비어 있음"}`);}
   x.line(10);await x.wait(1000);} },
 
-{id:"meter",t:"Modbus 장비",n:"내 보드를 충전기로",wk:"7주",parts:["nucleo","minib","usb485","lan","r120","kit","mf","tool","rs485m","enc"],
- say:"이번에는 내 보드가 충전기입니다. 로터리 엔코더를 돌린 만큼 충전 전류를 PC에 알려 줍니다. 옆자리의 주차 감지 장치를 같은 선에 이으면 장비 두 대를 주소로 나눠 부를 수 있습니다.",
+{id:"meter",t:"Modbus 장비",n:"내 보드를 충전기로",wk:"7주",parts:["nucleo","minib","usb485","lan","r120","kit","mf","tool","rs485m"],
+ say:"이번에는 내 보드가 충전기입니다. 가변저항을 돌린 만큼 충전 전류를 PC에 알려 줍니다. 옆자리의 주차 감지 장치를 같은 선에 이으면 장비 두 대를 주소로 나눠 부를 수 있습니다.",
  see:["같은 선에서 주소로 장비를 구별하는 방법","두 장비의 주소가 같을 때 대답이 부딪히는 모습"],
  try:"옆자리와 연결한 뒤 내 장비 주소를 1로 바꿔 보세요. 두 장비가 동시에 대답해서 신호가 섞입니다.",
- wire:[["RS-485 모듈 A, B","USB-RS485 A, B","랜선 한 쌍"],["RS-485 모듈 TXD, RXD","Nucleo D8, D2","앞 실습과 같음"],["엔코더 CLK, DT","Nucleo A0, A1","PA0, PA1"],["엔코더 +, GND","Nucleo 3V3, GND","5V에 연결하지 않기"],["내 모듈 A, B","옆자리 모듈 A, B","같이 할 때만. 단자에 두 가닥씩"]],
+ wire:[["RS-485 모듈 A, B","USB-RS485 A, B","랜선 한 쌍"],["RS-485 모듈 TXD, RXD","Nucleo D8, D2","앞 실습과 같음"],["가변저항 가운데 다리","Nucleo A0 (PA0)","부품 키트에 들어 있음"],["가변저항 양쪽 다리","Nucleo 3V3, GND","5V에 연결하지 않기"],["내 모듈 A, B","옆자리 모듈 A, B","같이 할 때만. 단자에 두 가닥씩"]],
  warn:"옆자리와 이을 때는 PC 한 대만 말합니다. 옆자리의 USB-RS485는 빼고, 120Ω은 맨 끝 두 곳에만 둡니다.",
- c:[{k:"me",l:"내 장비 주소",o:[[2,"2"],[1,"1"]],v:2},{k:"link",l:"옆자리 장비 (주소 1)",o:[[0,"없음"],[1,"연결"]],v:0},{k:"amp",l:"엔코더 (충전 전류)",min:0,max:32,s:.5,u:"A",v:16}],
+ c:[{k:"me",l:"내 장비 주소",o:[[2,"2"],[1,"1"]],v:2},{k:"link",l:"옆자리 장비 (주소 1)",o:[[0,"없음"],[1,"연결"]],v:0},{k:"amp",l:"가변저항 (충전 전류)",min:0,max:32,s:.5,u:"A",v:16}],
  code:S=>`from pymodbus.client import ModbusSerialClient
 import time
 
@@ -220,13 +220,13 @@ while True:
   const a=[n,0x41,S.pid,A,B,0,0,0];x.sig("차량의 대답","can",{id:0x7E8,d:a},[["0x7E8","엔진 제어기"],[hx(n),`뒤에 ${n}바이트`],["41","현재 값 대답"],[hx(S.pid),"항목 번호"],[n==4?H([A,B]):hx(A),r]]);
   x.line(8);for(const p of [...far].reverse())await x.go("-"+p,"#1f9d6b",450);await x.go("-usb","#1f9d6b");x.line(11);x.log(r);x.line(12);await x.wait(1000);} },
 
-{id:"final",t:"통합 관제",n:"PC가 충전기를 지휘",wk:"13~14주",parts:["nucleo","minib","usb485","cantx","kit","lan","r120","mf","tool","rs485m","enc"],have:["sonar","relay"],
+{id:"final",t:"통합 관제",n:"PC가 충전기를 지휘",wk:"13~14주",parts:["nucleo","minib","usb485","cantx","kit","lan","r120","mf","tool","rs485m","relay"],have:["sonar"],
  say:"PC 프로그램 하나가 두 통신을 함께 지휘합니다. 주차 거리와 충전 전류는 RS-485로 읽고, 충전 시작과 차단은 CAN으로 명령합니다. 차가 들어와 있고 전류가 정상일 때만 릴레이가 붙습니다.",
  see:["서로 다른 두 통신을 한 프로그램에서 다루는 방법","읽기, 판단, 명령의 반복"],
- try:"엔코더를 돌려 전류를 기준보다 높여 보세요. 다음 바퀴에서 릴레이가 떨어지고 경고등이 켜집니다. 차를 멀리 보내도 충전이 멈춥니다.",
- wire:[["USB-RS485 A, B","RS-485 모듈 A, B","읽기 쪽"],["RS-485 모듈 TXD, RXD","Nucleo D8, D2","PA9, PA10"],["초음파 Trig, Echo","Nucleo D9, D7","전원은 5V"],["엔코더 CLK, DT","Nucleo A0, A1","전원은 3.3V"],["CAN 모듈 TX, RX","Nucleo D14, D15","명령 쪽. 루프백 모드"],["릴레이 S","Nucleo D12 (PA6)","전원은 5V"],["LED와 저항","Nucleo D4 (PB5)","경고등"]],
+ try:"가변저항을 돌려 전류를 기준보다 높여 보세요. 다음 바퀴에서 릴레이가 떨어지고 경고등이 켜집니다. 차를 멀리 보내도 충전이 멈춥니다.",
+ wire:[["USB-RS485 A, B","RS-485 모듈 A, B","읽기 쪽"],["RS-485 모듈 TXD, RXD","Nucleo D8, D2","PA9, PA10"],["초음파 Trig, Echo","Nucleo D9, D7","전원은 5V"],["가변저항 가운데 다리","Nucleo A0","양쪽 다리는 3.3V와 GND"],["CAN 모듈 TX, RX","Nucleo D14, D15","명령 쪽. 루프백 모드"],["릴레이 S","Nucleo D12 (PA6)","전원은 5V"],["LED와 저항","Nucleo D4 (PB5)","경고등"]],
  warn:"릴레이 단자에는 아무것도 연결하지 않거나 LED만 연결합니다. 한꺼번에 켜지 말고 RS-485 쪽과 CAN 쪽을 따로 확인한 다음 합칩니다.",
- c:[{k:"amp",l:"엔코더 (충전 전류)",min:0,max:32,s:.5,u:"A",v:16},{k:"lim",l:"차단 기준",min:10,max:30,s:1,u:"A",v:20},{k:"cm",l:"차까지 거리",min:5,max:120,s:1,u:"cm",v:18}],
+ c:[{k:"amp",l:"가변저항 (충전 전류)",min:0,max:32,s:.5,u:"A",v:16},{k:"lim",l:"차단 기준",min:10,max:30,s:1,u:"A",v:20},{k:"cm",l:"차까지 거리",min:5,max:120,s:1,u:"cm",v:18}],
  set(B,S){B.call("car","at",S.cm);},
  code:S=>`import can, time
 from pymodbus.client import ModbusSerialClient
@@ -276,12 +276,12 @@ window.LAYOUT = T => {
     rs232(S) { put("pc", "pc", -8, 0); put("dq", "daq", 3, 0); paths.usb = cable("pc.u2", "dq.usb"); const a = at("dq.ao0"), b = at("dq.ai0"); if (S.loop) paths.loop = wire(a, b, RD, 0, .12, [a.clone().add(V(1.6, .4, -.5)), a.clone().add(V(2.6, .5, .7)), b.clone().add(V(1.6, .4, .5))]); else wire(a, V(8.9, .15, -3.4), RD, .3, .12); wire("dq.gnd", at("dq.gnd").add(V(0, 0, .45)), K, 0, .1, [at("dq.gnd").add(V(1.3, .3, -.1)), at("dq.gnd").add(V(1.3, .3, .5))]); tag("pc", "PC"); tag("dq", "myDAQ", "mydaq"); point("jw", V(8.4, 1.8, S.loop ? -.9 : -3.4)); tag("jw", S.loop ? "AO 0에서 AI 0으로" : "점퍼선 빠짐", "kit"); },
     rs485(S) { put("pc", "pc", -14, 1); rs(1, -4.5); put("n1", "nucleo", 2, 4.6); paths.usb = cable("pc.u1", "ad.usb"); paths.bus1 = pair("ad", "m1", O, K, S.swap); serial("m1", "n1"); if (S.term) { dev.r1 = term("ad"); dev.r2 = term("m1"); tag("r1", "120Ω", "r120"); } tag("pc", "PC"); tag("ad", "USB-RS485", "usb485"); tag("m1", S.swap ? "A와 B 바뀜" : "RS-485 모듈", "rs485m"); tag("n1", `내 보드 (${S.me}번)`, "nucleo"); },
     modbus(S) { put("pc", "pc", -14, 1); rs(-.6, -4.5); put("n1", "nucleo", .6, 4.6); paths.usb = cable("pc.u1", "ad.usb"); paths.bus1 = pair("ad", "m1", O, K); serial("m1", "n1"); dev.r1 = term("ad"); dev.r2 = term("m1"); sonar(8.6, 1.4, "n1", S.cm); tag("pc", "PC"); tag("ad", "USB-RS485", "usb485"); tag("m1", "RS-485 모듈", "rs485m"); tag("n1", "주차 감지 장치 (주소 1)", "nucleo"); tag("us", "초음파 센서", "sonar"); tag("car", "차 (상자)", "car"); },
-    meter(S) { put("pc", "pc", -14, 1); rs(-.6, -4.5); put("n1", "nucleo", .6, 4.6); paths.usb = cable("pc.u1", "ad.usb"); paths.bus1 = pair("ad", "m1", O, K); serial("m1", "n1"); put("pt", "enc", -3.4, 11.4, Math.PI); wire("pt.clk", "n1.a0", Y, 1.6); wire("pt.dt", "n1.a1", BL, 2); dev.r1 = term("ad"); if (S.link) { put("m2", "rmod", 9.4, -2.5); put("n2", "nucleo", 10.6, 4.6); paths.bus2 = pair("m1", "m2", O, K, 0, 1.2); serial("m2", "n2"); dev.r2 = term("m2"); tag("m2", "옆자리 모듈"); tag("n2", "옆자리 장비 (주소 1)"); } else dev.r2 = term("m1"); tag("pc", "PC"); tag("ad", "USB-RS485", "usb485"); tag("m1", "RS-485 모듈", "rs485m"); tag("n1", `내 충전기 (주소 ${S.me})`, "nucleo"); tag("pt", "로터리 엔코더", "enc"); },
+    meter(S) { put("pc", "pc", -14, 1); rs(-.6, -4.5); put("n1", "nucleo", .6, 4.6); paths.usb = cable("pc.u1", "ad.usb"); paths.bus1 = pair("ad", "m1", O, K); serial("m1", "n1"); put("pt", "pot", -3.4, 11.4); wire("pt.w", "n1.a0", Y, 1.6); wire("pt.r", "n1.v3", RD, 2); wire("pt.l", "n1.gnd", K, 2.4); dev.r1 = term("ad"); if (S.link) { put("m2", "rmod", 9.4, -2.5); put("n2", "nucleo", 10.6, 4.6); paths.bus2 = pair("m1", "m2", O, K, 0, 1.2); serial("m2", "n2"); dev.r2 = term("m2"); tag("m2", "옆자리 모듈"); tag("n2", "옆자리 장비 (주소 1)"); } else dev.r2 = term("m1"); tag("pc", "PC"); tag("ad", "USB-RS485", "usb485"); tag("m1", "RS-485 모듈", "rs485m"); tag("n1", `내 충전기 (주소 ${S.me})`, "nucleo"); tag("pt", "가변저항", "kit"); },
     can(S) { canScene(S.link); put("led", "led", S.link ? 16.6 : 7.4, S.link ? 1 : 0); wire((S.link ? "n2" : "n1") + ".d4", "led.s", BL, 1.6); wire((S.link ? "n2" : "n1") + ".gnd2", "led.g", K, 2.6); tag("led", "LED = 차량 속도", "kit"); },
     fault(S) { canScene(1, S.f); put("dq", "daq", -8.6, -7, 0); paths.probe = wire("m1.A", "dq.ai0", G, 1.6, .08); wire("m1.B", "dq.ai1", K, 1.9, .08); tag("dq", "myDAQ", "mydaq"); },
     obd(S) { canScene(S.link); },
     final(S) { put("pc", "pc", -15, 1); rs(-4, -7); put("n1", "nucleo", 0, 4.6); paths.usbr = cable("pc.u1", "ad.usb"); paths.usb = cable("pc.u3", "n1.usb"); paths.bus1 = pair("ad", "m1", O, K); serial("m1", "n1"); dev.r1 = term("ad"); dev.r2 = term("m1"); put("mc", "mod", .6, -5, 0, "#4f7fe0", "CAN"); canw("mc", "n1"); paths.can0 = join(["n1.top", "n1.d14", "mc.p1", "mc.top"]);
-      sonar(8.6, -.6, "n1", S.cm); put("pt", "enc", -4.4, 11.4, Math.PI); wire("pt.clk", "n1.a0", Y, 1.6); wire("pt.dt", "n1.a1", BL, 2); put("rl", "relay", 8.4, 8.6, Math.PI / 2); wire("n1.d12", "rl.s", O, 2.6); put("led", "led", 15.6, 8.4); wire("n1.d4", "led.s", RD, 3);
-      tag("pc", "PC 관제 프로그램"); tag("ad", "USB-RS485", "usb485"); tag("m1", "RS-485 모듈", "rs485m"); tag("mc", "CAN 모듈", "cantx"); tag("n1", "충전기 = 내 보드", "nucleo"); tag("us", "주차 감지", "sonar"); tag("car", "차 (상자)", "car"); tag("pt", "엔코더", "enc"); tag("rl", "릴레이", "relay"); tag("led", "경고등", "kit"); },
+      sonar(8.6, -.6, "n1", S.cm); put("pt", "pot", -4.4, 11.4); wire("pt.w", "n1.a0", Y, 1.6); wire("pt.r", "n1.v3", RD, 2); wire("pt.l", "n1.gnd", K, 2.4); put("rl", "relay", 8.4, 8.6, Math.PI / 2); wire("n1.d12", "rl.s", O, 2.6); put("led", "led", 15.6, 8.4); wire("n1.d4", "led.s", RD, 3);
+      tag("pc", "PC 관제 프로그램"); tag("ad", "USB-RS485", "usb485"); tag("m1", "RS-485 모듈", "rs485m"); tag("mc", "CAN 모듈", "cantx"); tag("n1", "충전기 = 내 보드", "nucleo"); tag("us", "주차 감지", "sonar"); tag("car", "차 (상자)", "car"); tag("pt", "가변저항", "kit"); tag("rl", "릴레이", "relay"); tag("led", "경고등", "kit"); },
   };
 };
