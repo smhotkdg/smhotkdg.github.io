@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<title>성적 계산기 · Exam Result</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142943;--muted:#586d82;--line:#dfe6ee;--green:#007564;--soft:#e4f6f1}
+body{margin:0;background:#f4f7fa;color:var(--ink);font:14px/1.55 "Pretendard","Malgun Gothic",system-ui,sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;word-break:keep-all}
+main,header>div{width:min(1310px,94%);margin:auto}
+header{background:#112a42;color:white}
+.flex,.tools,.brand,.pair{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.flex{justify-content:space-between}
+header>div{min-height:65px;padding:12px 0}
+.brand{font:700 18px system-ui;letter-spacing:-.03em}
+.brand svg{background:#52ddbe;border-radius:9px;padding:5px;width:33px;height:33px}
+header small{color:#d1e0ee}
+h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-.055em}h2{font-size:17px;letter-spacing:-.04em}
+p,small,.muted{color:var(--muted);font-size:13px}
+.hero{margin:27px 0 20px}.hero p{margin-top:3px}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit;background:white;border:1px solid #cfd9e3;border-radius:7px;padding:8px 12px;min-width:0}
+button,select{cursor:pointer;font-size:13px;font-weight:600}
+button:hover,select:hover{background:#f0f6fa;border-color:#9bb2c6}
+button.primary{background:var(--green);color:white;border-color:var(--green)}
+button.primary:hover{background:#005a4d}
+button:disabled{opacity:.5;cursor:default}
+input:focus,button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #0ca68e;outline-offset:1px}
+input[type=number]{appearance:textfield;text-align:center}
+input::-webkit-inner-spin-button{appearance:none}
+input:invalid,input.bad{background:#fff0ee!important;box-shadow:inset 0 0 0 1px #d34a40}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-bottom:18px}
+.card{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 6px #14385404;min-width:0}
+.pad{padding:21px 23px}
+.pill{border-radius:6px;background:var(--soft);color:var(--green);padding:3px 9px;font-size:12px;font-weight:700}
+.presets{display:flex;gap:6px;margin:15px 0}
+.presets button{flex:1;padding:8px 3px;font-size:13px}
+.presets button[aria-pressed=true]{background:#eaf9f5;color:#006b5b;border-color:#0b9681;box-shadow:inset 0 0 0 .3px #0b9681}
+.weights{display:grid;grid-template-columns:62px repeat(4,1fr);gap:7px 10px;align-items:center;text-align:center;font-size:13px}
+.weights input{width:100%;padding:6px 1px}
+.weights span{text-align:left;color:var(--muted)}
+.weights label{font-weight:600}
+.bar{display:flex;height:7px;border-radius:5px;overflow:hidden;gap:2px;margin:13px 0 11px}
+i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.metrics{display:grid;grid-template-columns:1fr 1.4fr 1.1fr;gap:10px;margin:20px 0 14px}
+.metrics>div+div{border-left:1px solid var(--line);padding-left:17px}
+.metrics strong{display:block;font-size:24px;letter-spacing:-.045em}
+em{font-style:normal;color:var(--green)}
+.danger{color:#b43a32!important}
+.chart{height:115px;display:flex;gap:5px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}
+.bin{flex:1;text-align:center;font-size:12px;color:var(--muted)}
+.bin b{display:block;font-weight:600}
+.bin div{margin:4px auto;background:#168877;width:78%;max-width:41px;border-radius:4px 4px 1px 1px;min-height:3px}
+.bin:last-child div{background:#e37862}
+.foot{margin-top:10px;font-size:12px}
+.sheet{overflow:hidden}
+.sheet .flex{padding:18px 21px;gap:14px}
+.tools{gap:7px}
+.tools label{font-size:13px;font-weight:600}
+#bonus{width:60px;padding:7px 3px;background:#f1fbf8;color:var(--green);font-weight:bold}
+#reason{width:140px;font-size:13px}
+.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;text-align:center;white-space:nowrap;font-size:13px;min-width:1060px}
+td,th{border-bottom:1px solid var(--line);padding:6px 4px}
+th{background:#edf2f7;color:#415570;border-top:1px solid var(--line);padding:10px 4px}
+th small{display:block;font-weight:400;font-size:11px}
+th:first-child,td:first-child{width:42px;color:var(--muted)}
+td input{width:100%;padding:7px 4px;background:#fbfcfe;border-color:#e3e9f0;border-radius:5px;text-align:center}
+td input:disabled{border-color:transparent;background:#f2f5f7;color:#8d98a4}
+td:nth-child(2){width:13%}
+td:nth-child(n+3):nth-child(-n+7){width:8%}
+td:nth-child(8){width:13%}
+td:nth-child(8) input{text-align:left;padding-left:8px}
+td:nth-child(7) input{background:#f3fcf9;color:var(--green)}
+td:nth-child(10){background:#f2fbf8;font-weight:bold;color:var(--green);font-size:15px}
+td:nth-child(11){font-weight:700}
+td:last-child{width:36px}
+td button{border:none;color:var(--muted);padding:3px 7px;background:transparent;font-size:18px}
+tr:hover{background:#f9fbfe}
+tr:focus-within{background:#ecf6fc}
+.grade{display:inline-block;width:38px;border-radius:6px;background:var(--soft);color:var(--green);padding:2px}
+.grade.fail{background:#ffebe6;color:#b43a32}
+.note{background:#f0f4f8;padding:10px 20px;font-size:12px}
+details{margin:18px 0 35px;padding:17px 20px}
+summary{font-weight:700;cursor:pointer}
+details p{margin-top:9px;line-height:1.85}
+a{color:var(--green)}
+#notice{font-weight:600}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.hero{margin:18px 0}.pad{padding:16px}.sheet .flex{padding:15px}.metrics strong{font-size:21px}}
+@media(max-width:580px){header small{font-size:11px}.brand{font-size:15px}.weights{gap:6px;grid-template-columns:47px repeat(4,1fr);font-size:12px}.tools button,.tools select{padding:8px 9px;font-size:12px}.presets button{font-size:12px}.metrics>div+div{padding-left:9px}.metrics strong{font-size:18px}.metrics small{font-size:11px}.metrics{gap:5px}td:nth-child(2),th:nth-child(2){position:sticky;left:0;background:white;box-shadow:1px 0 #dae3ea}h1{font-size:25px}.hero p{font-size:12px}}
+</style>
+</head>
+<body>
+<header><div class="flex"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#112a42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19v-4m6 4v-8m6 8V8M3 9l6-5 4 1 6-3"/></svg>Exam Result</div><small>입력한 정보는 이 탭에서만 처리됩니다</small></div></header>
+<main>
+<div class="flex hero"><div><h1>성적 계산기</h1><p>평가 비율에 따라 100점 만점으로 환산하고 가점 전후의 등급을 비교하세요.</p></div>
+<div class="tools"><button id="demo">예시 보기</button><button id="load">불러오기</button><input id="file" type="file" accept=".json" hidden><button id="save">파일 저장</button><button id="csv" class="primary">↓ 결과 CSV</button></div></div>
+<div class="grid">
+<section class="card pad">
+<div class="flex"><h2>평가 비율</h2><span id="total" class="pill"></span></div>
+<div class="presets"><button id="p1">과제 포함 · 40 / 40 / 10 / 10</button><button id="p2">과제 제외 · 40 / 50 / 0 / 10</button></div>
+<div class="weights" id="weights"></div>
+<div class="bar" id="bar"></div>
+<p>원점수 ÷ 항목 만점 × 비율을 합산합니다. 출석은 결석 시수 대신 출석 점수를 입력하세요.</p>
+</section>
+<section class="card pad">
+<div class="flex"><h2>예상 등급 분포</h2><small>가점 적용 후 · 절대평가</small></div>
+<div class="metrics"><div><small>계산 완료</small><strong id="count"></strong></div><div><small>평균 점수</small><strong id="avg"></strong></div><div><small>60점 미만</small><strong id="fail"></strong></div></div>
+<div id="chart" class="chart"></div>
+<p class="foot">가점 전 → 가점 후 순서로 표시합니다. 미입력 행은 집계에서 제외합니다.</p>
+</section></div>
+<section class="card sheet">
+<div class="flex"><div><h2>학생별 점수</h2><p>엑셀에서 복사한 여러 행을 시작 칸에 붙여넣을 수 있습니다.</p></div>
+<div class="tools"><label for="bonus">공통 가점</label><input type="number" id="bonus" value="0" min="0" max="100" step=".01"><small>점</small>
+<input id="reason" placeholder="공통 가점 사유" aria-label="공통 가점 사유" autocomplete="off">
+<select id="round" aria-label="점수 처리"><option value="round">정수 반올림</option><option value="floor">정수 버림</option><option value="decimal">소수 둘째 자리까지</option></select></div></div>
+<p class="note" id="notice" role="status"></p>
+<div class="scroll"><table><thead><tr><th>번호</th><th>학생 이름 / ID</th><th>중간<small></small></th><th>기말<small></small></th><th>과제<small></small></th><th>출석<small></small></th><th>개별 가점</th><th>개별 가점 사유</th><th>가점 전<small>점수 · 등급</small></th><th>최종 점수</th><th>예상 등급</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="flex"><div class="tools"><button id="add">＋ 학생 추가</button><button id="ten">＋ 10명</button></div><small>새로고침하면 입력 내용이 사라집니다. 계속 작업하려면 파일로 저장하세요.</small><button id="clear">초기화</button></div>
+</section>
+<details class="card" open><summary>계산 방법과 등급 기준</summary>
+<p>예를 들어 중간 80/100, 기말 90/100, 출석 9/10에 40%, 50%, 10%를 적용하면 32 + 45 + 9 = 86점입니다. 공통 2점과 개별 2점을 더하면 90점으로 B+에서 A0가 됩니다.</p>
+<p>공통 가점과 개별 가점은 환산 총점에 더하며 100점까지만 반영합니다. 가점을 더한 뒤 선택한 방식으로 처리한 점수를 기준으로 등급을 계산합니다. 가점 전 점수에도 같은 표시 방식을 적용합니다.</p>
+<p id="scale"></p>
+<p>가점과 반올림 방식은 수업계획서 및 학교 기준에 맞게 설정하세요. 재수강 상한, 출석 미달, 상대평가 등은 별도 확인이 필요합니다. 실제 학사정보시스템으로 제출되지 않습니다. <a href="https://www.halla.ac.kr/kr/208/subview.do" target="_blank" rel="noopener noreferrer">한라대학교 성적 기준 ↗</a></p>
+<p>‘파일 저장’은 설정과 원점수를 JSON으로 내려받고 ‘불러오기’로 복원합니다. CSV는 엑셀에서 확인하는 결과표입니다. 내려받은 파일은 개인정보가 포함될 수 있으므로 안전하게 보관하세요.</p></details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names=['중간','기말','과제','출석'],colors=['#1f587c','#098878','#e7a33b','#7e87d2'];
+const presets=[[40,40,10,10],[40,50,0,10]],grades=['A+','A0','B+','B0','C+','C0','D+','D0','F'];
+const labels=['학생 이름 / ID',...names,'개별 가점','개별 가점 사유'];
+const fields=(prefix)=>names.map((_,i)=>$(prefix+i));
+const values=prefix=>fields(prefix).map(el=>Number(el.value));
+const inputs=row=>Array.from(row.querySelectorAll('input'));
+const rows=()=>Array.from($('rows').rows);
+const fmt=x=>String(Number(x.toFixed(2)));
+const grade=x=>grades[Math.min(8,Math.max(0,Math.ceil((95-x)/5)))];
+const quant=x=>$('round').value==='floor'?Math.floor(x+1e-9):Number((x+1e-9).toFixed($('round').value==='round'?0:2));
+const valid=el=>el.value!==''&&el.validity.valid;
+const scale=grades.map((g,i)=>g+' '+(i===8?'60점 미만':(95-5*i)+'점 이상')).join('  ·  ');
+$('scale').textContent=scale;
+$('weights').innerHTML='<span></span>'+names.map((n,i)=>'<label for="w'+i+'"><i style="background:'+colors[i]+'"></i>'+n+'</label>').join('')+
+['비율 %','만점'].map((t,k)=>'<span>'+t+'</span>'+names.map((n,i)=>'<input type="number" id="'+(k?'m':'w')+i+'" min="'+(k?'.01':'0')+'" max="'+(k?'100000':'100')+'" step=".01" required aria-label="'+n+' '+t+'">').join('')).join('');
+$('chart').innerHTML=grades.map(g=>'<div class="bin"><b></b><div></div>'+g+'</div>').join('');
+let results=[],dirty=false;
+function addRow(data=[]){
+ const row=$('rows').insertRow();
+ row.insertCell();
+ labels.forEach((n,i)=>{
+  const el=document.createElement('input');
+  if(i>0&&i<6) Object.assign(el,{type:'number',min:'0',max:'100',step:'.01',placeholder:i===5?'0':'–'});
+  else el.placeholder=i===0?'학생 ID':'';
+  el.autocomplete='off';el.value=data[i]??'';
+  row.insertCell().append(el);
+ });
+ for(let i=0;i<3;i++)row.insertCell();
+ const del=document.createElement('button');del.textContent='×';
+ del.onclick=()=>{if(inputs(row).some(el=>el.value)&&!confirm('이 행을 삭제할까요?'))return;dirty=true;row.remove();if(!rows().length)addRow();refresh()};
+ row.insertCell().append(del);
+ return row;
+}
+function refresh(){
+ let w=values('w'),m=values('m'),sum=w.reduce((a,b)=>a+b,0);
+ const ok=fields('w').every(valid)&&Math.abs(sum-100)<1e-8;
+ const cfg=ok&&fields('m').every((el,i)=>!w[i]||valid(el))&&$('bonus').validity.valid;
+ $('total').textContent='합계 '+fmt(sum)+'%';$('total').classList.toggle('danger',!ok);
+ $('bar').innerHTML=w.map((v,i)=>v>0?'<div style="flex:'+v+';background:'+colors[i]+'"></div>':'').join('');
+ presets.forEach((arr,k)=>$('p'+(k+1)).setAttribute('aria-pressed',arr.every((v,i)=>v===w[i])));
+ document.querySelectorAll('th small').forEach((el,i)=>{if(i<4){el.textContent=w[i]?w[i]+'% · '+m[i]+'점':'제외';$('m'+i).disabled=!w[i]}});
+ let incomplete=0,invalid=0;
+ results=rows().map((row,index)=>{
+  const a=inputs(row),c=row.cells;
+  c[0].textContent=index+1;
+  row.querySelector('button').ariaLabel=(index+1)+'행 삭제';
+  a.forEach((el,i)=>{el.ariaLabel=(index+1)+'행 '+labels[i];if(i>=1&&i<=4){el.disabled=!w[i-1];el.style.color=el.disabled?'transparent':'';el.max=m[i-1]}});
+  const needed=a.slice(1,5).filter(el=>!el.disabled);
+  const active=a.some(el=>el.value||el.validity.badInput);
+  const bad=[...needed,a[5]].some(el=>!el.validity.valid);
+  const ready=cfg&&!bad&&needed.every(valid);
+  c[8].textContent=c[9].textContent='–';c[10].textContent='–';
+  if(!ready){
+   if(active){if(bad)invalid++;else incomplete++;c[10].textContent=bad?'범위 확인':'미완료'}
+   return null;
+  }
+  const base=w.reduce((s,v,i)=>s+(v?Number(a[i+1].value)/m[i]*v:0),0);
+  const before=quant(base),after=quant(Math.min(100,base+Number($('bonus').value)+Number(a[5].value)));
+  c[8].textContent=fmt(before)+' · '+grade(before);
+  c[9].textContent=fmt(after);
+  c[10].innerHTML='<span class="grade '+(after<60?'fail':'')+'">'+grade(after)+'</span>';
+  return {before,after,index,data:a.map(el=>el.value)};
+ }).filter(Boolean);
+ const n=results.length,mean=k=>fmt(results.reduce((s,v)=>s+v[k],0)/n),fail=k=>results.filter(v=>v[k]<60).length;
+ $('count').textContent=n+'명';
+ $('avg').innerHTML=n?mean('before')+' → <em>'+mean('after')+'</em>':'–';
+ $('fail').innerHTML=n?fail('before')+' → <span class="danger">'+fail('after')+'명</span>':'–';
+ const bins=grades.map(g=>results.filter(v=>grade(v.after)===g).length);
+ Array.from($('chart').children).forEach((b,i)=>{b.firstChild.textContent=bins[i];b.children[1].style.height=(bins[i]/Math.max(1,...bins)*64)+'px';b.children[1].style.opacity=bins[i]?1:.2});
+ $('notice').textContent=!ok?'비율을 모두 입력하고 합계를 100%로 맞춰주세요.':!cfg?'항목 만점과 공통 가점 범위를 확인하세요.':invalid?'빨간 칸을 확인하세요. 항목 만점 이내, 가점은 0~100점, 소수 둘째 자리까지 입력할 수 있습니다.':incomplete?'입력 중인 '+incomplete+'개 행은 계산에서 제외됩니다. 점수가 없으면 0을 입력하세요.':'입력 순서  ·  학생 ID → 중간 → 기말 → 과제 → 출석 → 개별 가점 → 사유  |  과제 제외 시에도 붙여넣을 때 과제 열을 비워 두세요.';
+ $('notice').classList.toggle('danger',!cfg||invalid>0);
+ $('csv').disabled=!n||incomplete>0||invalid>0||!cfg;
+ $('save').disabled=!cfg||invalid>0;
+}
+function applyPreset(arr){fields('w').forEach((el,i)=>el.value=arr[i]);refresh()}
+function reset(data={}){
+ $('rows').replaceChildren();
+ fields('m').forEach((el,i)=>el.value=(data.max||[100,100,10,10])[i]);
+ $('bonus').value=data.bonus??0;$('reason').value=data.reason??'';$('round').value=data.round||'round';
+ for(const r of data.rows||Array.from({length:8},()=>[]))addRow(r);
+ applyPreset(data.weights||presets[1]);dirty=false;
+}
+document.addEventListener('input',e=>{if(e.target!==$('file')){dirty=true;refresh()}});
+presets.forEach((p,i)=>$('p'+(i+1)).onclick=()=>{dirty=true;applyPreset(p)});
+$('add').onclick=()=>{const row=addRow();refresh();inputs(row)[0].focus()};
+$('ten').onclick=()=>{for(let i=0;i<10;i++)addRow();refresh()};
+const replaceOK=()=>!dirty||confirm('현재 입력 내용을 교체할까요? 저장하지 않은 입력은 사라집니다.');
+$('clear').onclick=()=>{if(confirm('점수와 평가 설정을 모두 초기화할까요?'))reset()};
+$('demo').onclick=()=>{if(replaceOK()){reset({bonus:2,reason:'예시',rows:[[80,90,9,2],[52,55,8,3],[95,98,10,1],[70,68,8,0],[42,47,9,2],[88,82,10,0],[64,56,9,0],[76,85,10,1]].map(([a,b,c,d],i)=>['예시 '+(i+1),a,b,8,c,d,d?'예시':''])});dirty=true}};
+$('rows').addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||e.target.tagName!=='INPUT'||e.isComposing)return;
+ e.preventDefault();const row=e.target.closest('tr'),i=inputs(row).indexOf(e.target);
+ const next=row.nextElementSibling||addRow();refresh();inputs(next)[i].focus();inputs(next)[i].select();
+});
+$('rows').addEventListener('paste',e=>{
+ const txt=e.clipboardData.getData('text/plain').replace(/\r/g,'').replace(/\n+$/,'');
+ if(!/[\n\t]/.test(txt))return;
+ e.preventDefault();
+ const table=txt.split('\n').map(l=>l.split('\t').map(v=>v.trim()));
+ const tr=e.target.closest('tr'),start=tr.sectionRowIndex,col=inputs(tr).indexOf(e.target);
+ if(table.some(r=>r.length+col>7||r.some((v,j)=>v&&col+j>0&&col+j<6&&!/^\d+(\.\d{1,2})?$/.test(v))))return alert('열 순서와 숫자를 확인하세요. 제목 행은 제외하고 과제 0%일 때도 과제 열을 비워 두세요.');
+ const rr=rows();
+ if(table.some((r,i)=>rr[start+i]&&r.some((v,j)=>inputs(rr[start+i])[col+j].value))&&!confirm('선택한 범위의 기존 데이터를 덮어쓸까요?'))return;
+ table.forEach((r,i)=>{const a=inputs(rr[start+i]||addRow());r.forEach((v,j)=>a[col+j].value=v)});
+ dirty=true;refresh();
+});
+function download(name,content,type){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+$('save').onclick=()=>download('성적계산.json',JSON.stringify({version:1,weights:values('w'),max:values('m'),bonus:$('bonus').value,reason:$('reason').value,round:$('round').value,rows:rows().map(r=>inputs(r).map(el=>el.value))}),'application/json');
+$('load').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ $('file').value='';
+ try{
+ const data=JSON.parse(await file.text());
+ const list=(v,len)=>Array.isArray(v)&&v.length===len;
+ if(data.version!==1||!list(data.weights,4)||!list(data.max,4)||!['floor','round','decimal'].includes(data.round)||!Array.isArray(data.rows)||!data.rows.length||!data.rows.every(r=>list(r,7)&&r.every(v=>typeof v==='string'))||![...data.max,...data.weights].every(Number.isFinite)||typeof data.bonus!=='string'||typeof data.reason!=='string')throw Error();
+ if(replaceOK())reset(data);
+ }catch{alert('성적 계산기에서 저장한 JSON 파일을 선택하세요.')}
+};
+$('csv').onclick=()=>{
+ const header=['번호',labels[0],...names.map((n,i)=>n+' ('+values('w')[i]+'% / '+values('m')[i]+'점 만점)'),...labels.slice(5),'공통 가점','공통 가점 사유','가점 전','기존 등급','최종 점수','예상 등급','점수 처리'];
+ const table=[header,...results.map(r=>[r.index+1,...r.data.map((v,i)=>i>=1&&i<=4&&!values('w')[i-1]?'':v),$('bonus').value,$('reason').value,r.before,grade(r.before),r.after,grade(r.after),$('round').selectedOptions[0].text])];
+ const quote=v=>'"'+(/^\s*[=+@-]/.test(String(v))?"'":"")+String(v).replace(/"/g,'""')+'"';
+ download('성적결과.csv','\uFEFF'+table.map(r=>r.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8')
+};
+window.addEventListener('beforeunload',e=>{if(dirty&&rows().some(row=>inputs(row).some(el=>el.value))){e.preventDefault();e.returnValue=''}});
+reset();
+</script>
+</body></html>
