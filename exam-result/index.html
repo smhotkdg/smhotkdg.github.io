@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
 <title>성적 계산기 · Exam Result</title>
 <style>
 *{box-sizing:border-box}
@@ -96,7 +96,7 @@ a{color:var(--green)}
 <header><div class="flex"><div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="#112a42" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19v-4m6 4v-8m6 8V8M3 9l6-5 4 1 6-3"/></svg>Exam Result</div><small>입력한 정보는 이 탭에서만 처리됩니다</small></div></header>
 <main>
 <div class="flex hero"><div><h1>성적 계산기</h1><p>평가 비율에 따라 100점 만점으로 환산하고 가점 전후의 등급을 비교하세요.</p></div>
-<div class="tools"><button id="demo">예시 보기</button><button id="load">불러오기</button><input id="file" type="file" accept=".json" hidden><button id="save">파일 저장</button><button id="csv" class="primary">↓ 결과 CSV</button></div></div>
+<div class="tools"><button id="demo">예시 보기</button><button id="load">불러오기</button><input id="file" type="file" accept=".json" hidden><button id="save">작업 저장 (JSON)</button><button id="csv">↓ CSV 결과 받기</button><button id="xlsx" class="primary">↓ 엑셀로 저장</button></div></div>
 <div class="grid">
 <section class="card pad">
 <div class="flex"><h2>평가 비율</h2><span id="total" class="pill"></span></div>
@@ -125,8 +125,9 @@ a{color:var(--green)}
 <p>공통 가점과 개별 가점은 환산 총점에 더하며 100점까지만 반영합니다. 가점을 더한 뒤 선택한 방식으로 처리한 점수를 기준으로 등급을 계산합니다. 가점 전 점수에도 같은 표시 방식을 적용합니다.</p>
 <p id="scale"></p>
 <p>가점과 반올림 방식은 수업계획서 및 학교 기준에 맞게 설정하세요. 재수강 상한, 출석 미달, 상대평가 등은 별도 확인이 필요합니다. 실제 학사정보시스템으로 제출되지 않습니다. <a href="https://www.halla.ac.kr/kr/208/subview.do" target="_blank" rel="noopener noreferrer">한라대학교 성적 기준 ↗</a></p>
-<p>‘파일 저장’은 설정과 원점수를 JSON으로 내려받고 ‘불러오기’로 복원합니다. CSV는 엑셀에서 확인하는 결과표입니다. 내려받은 파일은 개인정보가 포함될 수 있으므로 안전하게 보관하세요.</p></details>
+<p>‘작업 저장’으로 받은 JSON 파일은 ‘불러오기’로 복원합니다. CSV는 학생별 결과표이며, 엑셀 파일에는 평가 설정과 등급별 인원도 포함됩니다. 두 결과 파일 모두 다운로드 시점의 값으로 저장됩니다. 개인정보가 포함된 파일은 안전하게 보관하세요.</p></details>
 </main>
+<script defer src="./exceljs-4.4.0.min.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -146,7 +147,7 @@ $('scale').textContent=scale;
 $('weights').innerHTML='<span></span>'+names.map((n,i)=>'<label for="w'+i+'"><i style="background:'+colors[i]+'"></i>'+n+'</label>').join('')+
 ['비율 %','만점'].map((t,k)=>'<span>'+t+'</span>'+names.map((n,i)=>'<input type="number" id="'+(k?'m':'w')+i+'" min="'+(k?'.01':'0')+'" max="'+(k?'100000':'100')+'" step=".01" required aria-label="'+n+' '+t+'">').join('')).join('');
 $('chart').innerHTML=grades.map(g=>'<div class="bin"><b></b><div></div>'+g+'</div>').join('');
-let results=[],dirty=false;
+let results=[],dirty=false,exporting=false;
 function addRow(data=[]){
  const row=$('rows').insertRow();
  row.insertCell();
@@ -213,6 +214,7 @@ function refresh(){
  if(cfg&&invalid)$('notice').textContent='빨간 칸의 입력 범위는 '+[...issues].join(', ')+'입니다. 소수 둘째 자리까지 입력하세요. 상단 평가 비율에서 만점을 확인하세요.';
  $('notice').classList.toggle('danger',!cfg||invalid>0);
  $('csv').disabled=!n||incomplete>0||invalid>0||!cfg;
+ $('xlsx').disabled=exporting||$('csv').disabled;
  $('save').disabled=!cfg||invalid>0;
 }
 function applyPreset(arr){fields('w').forEach((el,i)=>el.value=arr[i]);refresh()}
@@ -265,11 +267,63 @@ $('file').onchange=async()=>{
  if(replaceOK())reset(data);
  }catch{alert('성적 계산기에서 저장한 JSON 파일을 선택하세요.')}
 };
-$('csv').onclick=()=>{
+function resultTable(){
  const header=['번호',labels[0],...names.map((n,i)=>n+' ('+values('w')[i]+'% / '+values('m')[i]+'점 만점)'),...labels.slice(5),'공통 가점','공통 가점 사유','가점 전','기존 등급','최종 점수','예상 등급','점수 처리'];
- const table=[header,...results.map(r=>[r.index+1,...r.data.map((v,i)=>i>=1&&i<=4&&!values('w')[i-1]?'':v),$('bonus').value,$('reason').value,r.before,grade(r.before),r.after,grade(r.after),$('round').selectedOptions[0].text])];
+ const w=values('w');
+ return [header,...results.map(r=>[r.index+1,r.data[0],...w.map((v,i)=>v?Number(r.data[i+1]):''),Number(r.data[5]),r.data[6],Number($('bonus').value),$('reason').value,r.before,grade(r.before),r.after,grade(r.after),$('round').selectedOptions[0].text])];
+}
+$('csv').onclick=()=>{
+ const table=resultTable();
  const quote=v=>'"'+(/^\s*[=+@-]/.test(String(v))?"'":"")+String(v).replace(/"/g,'""')+'"';
  download('성적결과.csv','\uFEFF'+table.map(r=>r.map(quote).join(',')).join('\r\n'),'text/csv;charset=utf-8')
+};
+function worksheet(book,name,table,widths,freeze){
+ const sheet=book.addWorksheet(name,{views:[{state:'frozen',xSplit:freeze,ySplit:1}]});
+ sheet.columns=widths.map(width=>({width}));
+ sheet.addRows(table);
+ const highlight=name==='학생별 결과'?[13,14]:[3];
+ sheet.eachRow((row,i)=>{
+  row.height=i===1?38:26;
+  row.eachCell((cell,col)=>{
+   const accent=highlight.includes(col);
+   const color=i===1?(accent?'007564':'142943'):(accent?'E4F6F1':i%2?'F3F7FA':'FFFFFF');
+   cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+color}};
+   cell.font={name:'맑은 고딕',size:10,bold:i===1||accent,color:{argb:i===1?'FFFFFFFF':accent?'FF00695A':'FF142943'}};
+   cell.alignment={vertical:'middle',horizontal:'center',wrapText:i===1,shrinkToFit:i!==1};
+  });
+ });
+ return sheet;
+}
+$('xlsx').onclick=async()=>{
+ if(!window.ExcelJS)return alert('엑셀 기능을 불러오지 못했습니다. 작업을 JSON으로 저장한 뒤 페이지를 다시 열어 주세요.');
+ exporting=true;$('xlsx').disabled=true;$('xlsx').textContent='엑셀 만드는 중…';
+ try{
+  const book=new ExcelJS.Workbook();
+  const table=resultTable();
+  table[0]=table[0].map(s=>s.replace(' (','\n('));
+  const sheet=worksheet(book,'학생별 결과',table,[9,24,21,21,21,21,15,32,15,32,14,14,15,15,22],2);
+  sheet.autoFilter='A1:O'+table.length;
+  sheet.pageSetup={orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:1'};
+  const mean=k=>Number(fmt(results.reduce((s,r)=>s+r[k],0)/results.length));
+  const frequency=(k,g)=>results.filter(r=>grade(r[k])===g).length;
+  worksheet(book,'성적 요약',[
+   ['항목','가점 전','가점 후'],['평균 점수',mean('before'),mean('after')],
+   ...grades.map(g=>[g+' 인원',frequency('before',g),frequency('after',g)]),
+   ['전체 인원',results.length,results.length]
+  ],[22,18,18],1);
+  worksheet(book,'평가 설정',[
+   ['평가 항목','반영 비율 (%)','원점수 만점'],
+   ...names.map((n,i)=>[n,values('w')[i],values('m')[i]]),
+   ['공통 가점',Number($('bonus').value),$('reason').value],
+   ['점수 처리',$('round').selectedOptions[0].text,'최종 점수 상한 100점']
+  ],[22,26,42],1);
+  const data=await book.xlsx.writeBuffer();
+  download('성적결과.xlsx',data,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+ }catch(error){
+  console.error(error);alert('엑셀 파일을 만들지 못했습니다. CSV 또는 작업 저장을 이용하세요.');
+ }finally{
+  exporting=false;$('xlsx').textContent='↓ 엑셀로 저장';refresh();
+ }
 };
 window.addEventListener('beforeunload',e=>{if(dirty&&rows().some(row=>inputs(row).some(el=>el.value))){e.preventDefault();e.returnValue=''}});
 reset();
